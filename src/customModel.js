@@ -453,9 +453,9 @@ export function createCustomModelController(gltfScene, sharedMats, opts = {}) {
     if (!hasRig) return;
 
     // Drive humanoid bones relative to rest pose
-    // For VRM 0.x (T-pose default), lower arms smoothly into natural runway A-pose
-    const baseLArmZ = isVrm0 ? -1.12 : 0;
-    const baseRArmZ = isVrm0 ? 1.12 : 0;
+    // For VRM 0.x (T-pose default), +Z lowers left arm and -Z lowers right arm into graceful A-pose
+    const baseLArmZ = isVrm0 ? 1.18 : 0;
+    const baseRArmZ = isVrm0 ? -1.18 : 0;
     let headZ = Math.sin(elapsed * 0.9) * 0.03;
     let headY = 0;
     let spineY = 0;
@@ -465,24 +465,24 @@ export function createCustomModelController(gltfScene, sharedMats, opts = {}) {
 
     if (activePose === 'wave') {
       headZ = 0.08;
-      rArmZ = (isVrm0 ? -0.45 : 1.65) + Math.sin(elapsed * 5.0) * 0.18;
+      rArmZ = (isVrm0 ? 0.55 : 1.65) + Math.sin(elapsed * 5.0) * 0.18;
       rForeX = -0.45;
     } else if (activePose === 'model') {
       spineY = -0.14;
       headY = 0.14;
-      lArmZ = baseLArmZ + (isVrm0 ? 0.35 : -0.42);
-      lForeX = -0.75;
+      lArmZ = isVrm0 ? 0.82 : -0.42;
+      lForeX = -0.65;
       rLegX = -0.12;
       rKneeX = 0.18;
     } else if (activePose === 'heart') {
-      lArmZ = isVrm0 ? 0.55 : -1.45;
-      lForeX = -1.15;
-      rArmZ = isVrm0 ? -0.55 : 1.45;
-      rForeX = -1.15;
+      lArmZ = isVrm0 ? -0.72 : -1.45;
+      lForeX = -0.95;
+      rArmZ = isVrm0 ? 0.72 : 1.45;
+      rForeX = -0.95;
     } else if (activePose === 'ballet') {
       spineY = Math.sin(elapsed * 1.2) * 0.18;
-      lArmZ = isVrm0 ? 0.65 : -1.65;
-      rArmZ = isVrm0 ? 0.25 : 0.95;
+      lArmZ = isVrm0 ? -0.82 : -1.65;
+      rArmZ = isVrm0 ? -0.35 : 0.95;
       rLegX = -0.18;
       rKneeX = 0.32;
     } else if (activePose === 'walk') {

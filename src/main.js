@@ -18,17 +18,17 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMappingExposure = 0.96;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 40);
 camera.position.set(0, 1.18, 3.6);
 
 // Studio 3-point lighting
-const hemi = new THREE.HemisphereLight(0xfef7f4, 0x2b2434, 0.95);
+const hemi = new THREE.HemisphereLight(0xfef7f4, 0x2b2434, 0.78);
 scene.add(hemi);
 
-const keyLight = new THREE.DirectionalLight(0xfff5ee, 1.85);
+const keyLight = new THREE.DirectionalLight(0xfff5ee, 1.35);
 keyLight.position.set(2.2, 3.8, 3.4);
 keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(1024, 1024);
