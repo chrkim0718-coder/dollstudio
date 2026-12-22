@@ -1,15 +1,14 @@
 import * as THREE from 'three';
 
 export const OUTFIT_PRESETS = [
-  { id: 'bodysuit', name: '타이즈 베이스 마네킹', defaultColor: '#2a2832', defaultFinish: 'silk', defaultHat: 'none', defaultProp: 'none', defaultTights: '30d' },
-  { id: 'chiffon', name: '실버 쉬폰 러플 드레스', defaultColor: '#c8ccd4', defaultFinish: 'silk', defaultHat: 'none', defaultProp: 'none', defaultTights: 'nude' },
-  { id: 'floral', name: '플로럴 코르셋 드레스', defaultColor: '#ece6da', defaultFinish: 'silk', defaultHat: 'none', defaultProp: 'none', defaultTights: 'nude' },
-  { id: 'santa', name: '산타 벨벳 드레스', defaultColor: '#b51d2d', defaultFinish: 'velvet', defaultHat: 'santaHat', defaultProp: 'gift', defaultTights: '30d' },
-  { id: 'coat', name: '윈터 체크 코트', defaultColor: '#2d4558', defaultFinish: 'tweed', defaultHat: 'beret', defaultProp: 'bag', defaultTights: '60d' },
-  { id: 'party', name: '로열 파티 드레스', defaultColor: '#262038', defaultFinish: 'silk', defaultHat: 'tiara', defaultProp: 'wand', defaultTights: '15d' },
-  { id: 'tweed', name: '파리지앵 트위드', defaultColor: '#d9c5c9', defaultFinish: 'tweed', defaultHat: 'ribbon', defaultProp: 'bag', defaultTights: '15d' },
-  { id: 'knit', name: '코지 니트 & 플리츠', defaultColor: '#c9a27e', defaultFinish: 'knit', defaultHat: 'beret', defaultProp: 'none', defaultTights: '60d' },
-  { id: 'blossom', name: '블라썸 프릴 원피스', defaultColor: '#e8a9bc', defaultFinish: 'silk', defaultHat: 'ribbon', defaultProp: 'none', defaultTights: 'nude' },
+  { id: 'original', name: '오리지널 기본', defaultColor: '#ffffff', topColor: '#ffffff', bottomColor: '#ffffff', shoeColor: '#ffffff', defaultFinish: 'knit', defaultHat: 'none', defaultProp: 'none', defaultTights: 'bare' },
+  { id: 'santa', name: '산타 레드 코디', defaultColor: '#c92a3a', topColor: '#c92a3a', bottomColor: '#25222a', shoeColor: '#2b1e20', defaultFinish: 'velvet', defaultHat: 'santaHat', defaultProp: 'gift', defaultTights: '30d' },
+  { id: 'noir', name: '파리지앵 누아르', defaultColor: '#2c2f3a', topColor: '#363946', bottomColor: '#1e2028', shoeColor: '#222026', defaultFinish: 'tweed', defaultHat: 'beret', defaultProp: 'bag', defaultTights: '60d' },
+  { id: 'sakura', name: '사쿠라 파스텔', defaultColor: '#f2b8cb', topColor: '#f5c2d2', bottomColor: '#f2e8eb', shoeColor: '#d9a5b4', defaultFinish: 'silk', defaultHat: 'ribbon', defaultProp: 'none', defaultTights: 'bare' },
+  { id: 'royal', name: '로열 미드나잇', defaultColor: '#394f78', topColor: '#3d5480', bottomColor: '#25314d', shoeColor: '#1f2536', defaultFinish: 'silk', defaultHat: 'tiara', defaultProp: 'wand', defaultTights: '15d' },
+  { id: 'forest', name: '포레스트 트위드', defaultColor: '#35664f', topColor: '#3a6e56', bottomColor: '#2a332e', shoeColor: '#3a2b22', defaultFinish: 'tweed', defaultHat: 'beret', defaultProp: 'bag', defaultTights: '30d' },
+  { id: 'champagne', name: '샴페인 골드', defaultColor: '#e2cba8', topColor: '#e8d2b2', bottomColor: '#5c4d3c', shoeColor: '#6b5340', defaultFinish: 'silk', defaultHat: 'ribbon', defaultProp: 'bag', defaultTights: '15d' },
+  { id: 'lilac', name: '스모키 라일락', defaultColor: '#a692be', topColor: '#b39ecb', bottomColor: '#3b3347', shoeColor: '#3a3242', defaultFinish: 'knit', defaultHat: 'beret', defaultProp: 'none', defaultTights: '30d' },
 ];
 
 export const FABRIC_COLORS = [

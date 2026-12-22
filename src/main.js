@@ -62,11 +62,10 @@ const snowPoints = new THREE.Points(snowGeo, snowMat);
 scene.add(snowPoints);
 
 const state = {
-  outfit: 'chiffon',
+  outfit: 'original',
   fabricColor: '#c8ccd4',
-  finish: 'silk',
-  tights: 'nude',
-  hair: 'ponytail',
+  finish: 'knit',
+  tights: 'bare',
   hairColor: '#181920',
   hat: 'none',
   prop: 'none',
@@ -98,16 +97,17 @@ function showToast(msg) {
   toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
 }
 
-const HAIR_NAMES = { ponytail: '로우 포니테일', long: '긴 생머리', wave: '웨이브', twin: '트윈테일', bob: '단발 보브', bun: '업스타일' };
+const SAMPLE_SHORT = { a: '샘플 A', b: '샘플 B', c: '샘플 C' };
 const HAT_NAMES = { none: '모자 없음', santaHat: '산타 모자', beret: '베레모', ribbon: '리본', tiara: '티아라' };
 
 function updateLabels() {
   const o = OUTFIT_PRESETS.find((x) => x.id === state.outfit) || OUTFIT_PRESETS[0];
   const p = POSES.find((x) => x.id === state.pose) || POSES[0];
+  const charName = SAMPLE_SHORT[activeSampleKey] || '내 모델';
   document.querySelector('#activeOutfitLabel').textContent = o.name;
-  document.querySelector('#activeHairLabel').textContent = `${HAIR_NAMES[state.hair]} · ${HAT_NAMES[state.hat]}`;
+  document.querySelector('#activeHairLabel').textContent = `${charName} · ${HAT_NAMES[state.hat]}`;
   document.querySelector('#activePoseLabel').textContent = p.name;
-  document.querySelector('#photoSpec').textContent = `${o.name} · ${HAIR_NAMES[state.hair]} · ${HAT_NAMES[state.hat]}`;
+  document.querySelector('#photoSpec').textContent = `${charName} · ${o.name} · ${HAT_NAMES[state.hat]}`;
 }
 
 function setMood(mood) {
@@ -224,7 +224,6 @@ function applyOutfitPreset(o) {
   state.prop = o.defaultProp;
   state.tights = o.defaultTights;
 
-  doll.buildOutfit(o.id);
   doll.setOutfitColor(o.defaultColor);
   doll.setFabricFinish(o.defaultFinish);
   doll.buildHat(o.defaultHat);
@@ -232,12 +231,9 @@ function applyOutfitPreset(o) {
   doll.setTights(o.defaultTights);
 
   if (customModel) {
-    customModel.buildOutfit(o.id);
-    customModel.setOutfitColor(o.defaultColor);
-    customModel.setFabricFinish(o.defaultFinish);
+    customModel.applyOutfitTheme(o);
     customModel.buildHat(o.defaultHat);
     customModel.buildProp(o.defaultProp);
-    customModel.setTights(o.defaultTights);
   }
 
   outfitList.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.outfit === o.id)));
@@ -297,6 +293,7 @@ document.querySelectorAll('#expList button').forEach((b) => {
   b.addEventListener('click', () => {
     state.exp = b.dataset.exp;
     doll.setExpression(state.exp);
+    if (customModel) customModel.setExpression(state.exp);
     document.querySelectorAll('#expList button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
   });
 });
@@ -338,8 +335,6 @@ const customModelControls = document.querySelector('#customModelControls');
 const customModelInfo = document.querySelector('#customModelInfo');
 const customScaleRange = document.querySelector('#customScaleRange');
 const customOffsetRange = document.querySelector('#customOffsetRange');
-const outfitFitRange = document.querySelector('#outfitFitRange');
-const outfitOffsetRange = document.querySelector('#outfitOffsetRange');
 
 document.querySelector('#customAssetBtn').addEventListener('click', () => customDialog.showModal());
 customDialog.addEventListener('click', (e) => { if (e.target === customDialog) customDialog.close(); });
@@ -391,25 +386,30 @@ async function load3DModelFromUrl(url, label, { isDefault = false, revokeUrl = f
       (gltf) => {
         if (revokeUrl) URL.revokeObjectURL(url);
         clearCustomModel();
-        const isVrm0 = Boolean(gltf.parser?.json?.extensions?.VRM);
-        customModel = createCustomModelController(gltf.scene, doll.materials, { isVrm0 });
+        const vrmJson = gltf.parser?.json?.extensions?.VRM || null;
+        const isVrm0 = Boolean(vrmJson);
+        customModel = createCustomModelController(gltf.scene, doll.materials, { isVrm0, vrmJson });
         doll.rig.visible = false;
         doll.root.add(customModel.root);
 
         customModel.setPose(state.pose);
+        customModel.setExpression(state.exp);
+        if (state.outfit !== 'original') {
+          const curO = OUTFIT_PRESETS.find((x) => x.id === state.outfit);
+          if (curO) customModel.applyOutfitTheme(curO);
+        }
         if (state.hat !== 'none') customModel.buildHat(state.hat);
         if (state.prop !== 'none') customModel.buildProp(state.prop);
 
         customScaleRange.value = '1';
         customOffsetRange.value = '0';
-        outfitFitRange.value = '1';
-        outfitOffsetRange.value = '0';
         const info = customModel.info;
         customModelInfo.textContent = `${label} · 메시 ${info.meshCount}개 · 본 ${info.boneCount}개`;
         customModelControls.hidden = false;
+        updateLabels();
         if (!isDefault) {
           customDialog.close();
-          showToast(`모델 적용 완료! 하단 '의상 · 원단'에서 코디해 보세요.`);
+          showToast(`모델 적용 완료: ${label}`);
         }
       },
       undefined,
@@ -473,15 +473,13 @@ document.querySelector('#clearTexBtn').addEventListener('click', () => {
   if (customModel) customModel.restoreOriginalMaterials();
   showToast('기본 원단으로 복원했습니다.');
 });
-document.querySelector('#stripCustomOutfitBtn').addEventListener('click', () => {
-  if (!customModel) return;
-  customModel.buildOutfit('none');
-  showToast('입힌 3D 의상을 벗겼습니다.');
-});
 document.querySelector('#restoreCustomMatBtn').addEventListener('click', () => {
   if (!customModel) return;
   customModel.restoreOriginalMaterials();
-  showToast('내 모델의 원본 재질을 복원했습니다.');
+  state.outfit = 'original';
+  outfitList.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.outfit === 'original')));
+  updateLabels();
+  showToast('원본 재질을 복원했습니다.');
 });
 customScaleRange.addEventListener('input', () => {
   if (!customModel) return;
@@ -490,14 +488,6 @@ customScaleRange.addEventListener('input', () => {
 customOffsetRange.addEventListener('input', () => {
   if (!customModel) return;
   customModel.setOffsetY(Number(customOffsetRange.value));
-});
-outfitFitRange.addEventListener('input', () => {
-  if (!customModel) return;
-  customModel.setOutfitFitScale(Number(outfitFitRange.value));
-});
-outfitOffsetRange.addEventListener('input', () => {
-  if (!customModel) return;
-  customModel.setOutfitOffsetY(Number(outfitOffsetRange.value));
 });
 
 // Full-stage drag & drop for .vrm / .glb / image files
@@ -528,23 +518,24 @@ document.querySelector('#randomBtn').addEventListener('click', () => {
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
   const o = pick(OUTFIT_PRESETS);
   applyOutfitPreset(o);
-  const fc = pick(FABRIC_COLORS);
-  state.fabricColor = fc.hex;
-  doll.setOutfitColor(fc.hex);
-  if (customModel) customModel.setOutfitColor(fc.hex);
   const hc = pick(HAIR_COLORS);
   state.hairColor = hc.hex;
   doll.setHairColor(hc.hex);
-  const h = pick(['ponytail', 'long', 'wave', 'twin', 'bob', 'bun']);
-  state.hair = h;
-  doll.buildHair(h);
+  if (customModel) customModel.setHairColor(o.id === 'original' ? 'original' : hc.hex);
+  hairColorList.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.hex === hc.hex)));
   const p = pick(POSES);
   state.pose = p.id;
   doll.setPose(p.id);
   if (customModel) customModel.setPose(p.id);
+  poseList.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.pose === p.id)));
+  const exp = pick(['smile', 'wink', 'surprise', 'chic']);
+  state.exp = exp;
+  doll.setExpression(exp);
+  if (customModel) customModel.setExpression(exp);
+  document.querySelectorAll('#expList button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.exp === exp)));
   setMood(pick(['winter', 'slate', 'golden', 'noir']));
   updateLabels();
-  showToast('🎲 랜덤 인형 코디가 완성되었습니다!');
+  showToast(`🎲 랜덤 코디: ${o.name} · ${p.name}`);
 });
 
 document.querySelector('#snowToggleBtn').addEventListener('click', (e) => {

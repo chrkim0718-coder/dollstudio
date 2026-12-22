@@ -55,11 +55,11 @@
         <div class="dock-left">
           <button id="outfitDrawerBtn" class="dock-card" type="button" aria-expanded="false">
             <span class="ico">👗</span>
-            <span><small>의상 · 원단</small><b id="activeOutfitLabel">실버 쉬폰 러플 드레스</b></span>
+            <span><small>의상 · 원단</small><b id="activeOutfitLabel">오리지널 기본</b></span>
           </button>
           <button id="hairDrawerBtn" class="dock-card" type="button" aria-expanded="false">
             <span class="ico">🎀</span>
-            <span><small>헤어 · 소품</small><b id="activeHairLabel">로우 포니테일 · 모자 없음</b></span>
+            <span><small>캐릭터 · 소품</small><b id="activeHairLabel">샘플 A · 모자 없음</b></span>
           </button>
           <button id="poseDrawerBtn" class="dock-card" type="button" aria-expanded="false">
             <span class="ico">✨</span>
@@ -108,10 +108,7 @@
             <div id="customModelInfo" class="spec-pill" style="margin:0 0 6px;font-size:12px"></div>
             <label><span>모델 크기</span><input id="customScaleRange" type="range" min="0.5" max="2.0" step="0.05" value="1"></label>
             <label><span>모델 높이</span><input id="customOffsetRange" type="range" min="-0.6" max="0.6" step="0.02" value="0"></label>
-            <label><span>의상 핏 크기</span><input id="outfitFitRange" type="range" min="0.75" max="1.4" step="0.02" value="1"></label>
-            <label><span>의상 높이</span><input id="outfitOffsetRange" type="range" min="-0.25" max="0.25" step="0.01" value="0"></label>
             <div class="btn-row" style="margin-top:6px">
-              <button id="stripCustomOutfitBtn" class="outline-btn" type="button">입힌 의상 벗기기</button>
               <button id="restoreCustomMatBtn" class="outline-btn" type="button">원본 재질 복원</button>
             </div>
           </div>
@@ -144,7 +141,7 @@
         </section>
 
         <section class="grp">
-          <h3>시즌 코스튬 · 마네킹 의상 (9종)</h3>
+          <h3>시즌 컬러 코디 테마 (8종)</h3>
           <div class="grid-2" id="outfitList"></div>
         </section>
 
@@ -157,38 +154,34 @@
           <h3>원단 질감</h3>
           <div class="seg-4" id="finishList">
             <button type="button" data-finish="velvet" aria-pressed="false">벨벳</button>
-            <button type="button" data-finish="silk" aria-pressed="true">실크 쉬폰</button>
+            <button type="button" data-finish="silk" aria-pressed="false">실크</button>
             <button type="button" data-finish="tweed" aria-pressed="false">트위드</button>
-            <button type="button" data-finish="knit" aria-pressed="false">매트 니트</button>
+            <button type="button" data-finish="knit" aria-pressed="true">매트 니트</button>
           </div>
         </section>
 
         <section class="grp">
-          <h3>레그웨어 · 데니어</h3>
-          <div class="seg-5" id="tightsList">
-            <button type="button" data-tights="bare" aria-pressed="false">맨다리</button>
-            <button type="button" data-tights="nude" aria-pressed="true">누드 시어</button>
+          <h3>하의 · 레그웨어 톤</h3>
+          <div class="seg-4" id="tightsList">
+            <button type="button" data-tights="bare" aria-pressed="true">오리지널</button>
             <button type="button" data-tights="15d" aria-pressed="false">15D 시어</button>
             <button type="button" data-tights="30d" aria-pressed="false">30D 세미</button>
-            <button type="button" data-tights="60d" aria-pressed="false">60D 불투명</button>
+            <button type="button" data-tights="60d" aria-pressed="false">60D 다크</button>
           </div>
         </section>
       </dialog>
 
-      <!-- Drawer 2: 헤어 · 소품 -->
+      <!-- Drawer 2: 캐릭터 · 헤어 · 소품 -->
       <dialog id="hairDialog" class="drawer" aria-labelledby="hairTitle">
         <form method="dialog"><button class="close-x" aria-label="닫기">✕</button></form>
-        <h2 id="hairTitle">헤어 · 모자 · 소품</h2>
+        <h2 id="hairTitle">캐릭터 · 헤어 · 소품</h2>
 
         <section class="grp">
-          <h3>헤어스타일 (6종)</h3>
-          <div class="grid-3" id="hairStyleList">
-            <button type="button" data-hair="ponytail" aria-pressed="true">로우 포니테일</button>
-            <button type="button" data-hair="long" aria-pressed="false">긴 생머리</button>
-            <button type="button" data-hair="wave" aria-pressed="false">웨이브</button>
-            <button type="button" data-hair="twin" aria-pressed="false">트윈테일</button>
-            <button type="button" data-hair="bob" aria-pressed="false">단발 보브</button>
-            <button type="button" data-hair="bun" aria-pressed="false">업스타일</button>
+          <h3>VRoid 기본 캐릭터 (3종)</h3>
+          <div class="grid-3 sample-switcher" role="group" aria-label="기본 VRoid 캐릭터 선택">
+            <button type="button" data-sample="a" aria-pressed="true">샘플 A · 가디건</button>
+            <button type="button" data-sample="b" aria-pressed="false">샘플 B · 스트릿</button>
+            <button type="button" data-sample="c" aria-pressed="false">샘플 C · 캐주얼</button>
           </div>
         </section>
 
