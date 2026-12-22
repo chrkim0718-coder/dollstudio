@@ -1,0 +1,529 @@
+import * as THREE from 'three';
+import { createHatMesh, createPropMesh, createOutfitMesh } from './doll.js';
+
+const OUTFIT_RE = /(dress|cloth|outfit|garment|fabric|shirt|blouse|top|skirt|coat|jacket|pant|jean|short|suit|bodysuit|corset|sleeve|ribbon|belt|collar|scarf|sweater|knit|tweed|vest)/i;
+const HAIR_RE = /(hair|bang|ponytail|braid|wig|strand|eyebrow|brow)/i;
+const SKIN_RE = /(skin|body|face|head|arm|hand|neck|torso|chest|ear|finger|flesh)/i;
+const LEG_RE = /(leg|thigh|calf|tights|stocking|sock|pantyhose)/i;
+const EYE_RE = /(eye|iris|cornea|sclera|pupil|lash|teeth|tongue|mouth|lip)/i;
+const SHOE_RE = /(shoe|boot|heel|flat|sandal|sole|foot|feet|footwear|sneaker)/i;
+
+function matchBone(name) {
+  const n = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (n === 'hips' || n.endsWith('hips') || n === 'pelvis') return 'hips';
+  if (n.includes('spine2') || n.includes('upperchest') || n.includes('chest')) return 'chest';
+  if (n.includes('spine1') || n === 'spine' || n.endsWith('spine')) return 'spine';
+  if (n.includes('neck')) return 'neck';
+  if (n === 'head' || n.endsWith('head')) return 'head';
+
+  const isL = n.includes('left') || n.startsWith('l') || n.endsWith('l');
+  const isR = n.includes('right') || n.startsWith('r') || n.endsWith('r');
+
+  if (n.includes('upperarm') || (n.includes('arm') && !n.includes('fore') && !n.includes('lower'))) {
+    if (isL && !isR) return 'leftUpperArm';
+    if (isR && !isL) return 'rightUpperArm';
+  }
+  if (n.includes('lowerarm') || n.includes('forearm')) {
+    if (isL && !isR) return 'leftLowerArm';
+    if (isR && !isL) return 'rightLowerArm';
+  }
+  if (n.includes('hand') && !n.includes('thumb') && !n.includes('index') && !n.includes('middle') && !n.includes('ring') && !n.includes('pinky')) {
+    if (isL && !isR) return 'leftHand';
+    if (isR && !isL) return 'rightHand';
+  }
+  if (n.includes('upperleg') || n.includes('upleg') || n.includes('thigh')) {
+    if (isL && !isR) return 'leftUpperLeg';
+    if (isR && !isL) return 'rightUpperLeg';
+  }
+  if (n.includes('lowerleg') || n.includes('calf') || n.includes('shin') || (n.includes('leg') && !n.includes('up'))) {
+    if (isL && !isR) return 'leftLowerLeg';
+    if (isR && !isL) return 'rightLowerLeg';
+  }
+  return null;
+}
+
+/**
+ * Sample torso vertices in normalized world space (excluding outstretched A-pose arms)
+ * so 3D studio outfits auto-fit snugly onto any uploaded GLB/VRM mannequin.
+ */
+function measureTorsoFit(gltfScene, normBox) {
+  const h = Math.max(normBox.max.y - normBox.min.y, 0.01);
+  const yLow = normBox.min.y + h * 0.54;  // pelvis/hip
+  const yHigh = normBox.min.y + h * 0.82; // shoulder/collarbone
+  const v = new THREE.Vector3();
+
+  let maxAbsX = 0;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  let samples = 0;
+
+  gltfScene.traverse((obj) => {
+    if (!obj.isMesh || !obj.geometry?.attributes?.position) return;
+    const pos = obj.geometry.attributes.position;
+    const step = Math.max(1, Math.floor(pos.count / 12000));
+    for (let i = 0; i < pos.count; i += step) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld);
+      if (v.y < yLow || v.y > yHigh) continue;
+      // Exclude outstretched A-pose arms (arms extend beyond ±0.20m below shoulders)
+      if (Math.abs(v.x) > 0.21) continue;
+      if (Math.abs(v.x) > maxAbsX) maxAbsX = Math.abs(v.x);
+      if (v.z < minZ) minZ = v.z;
+      if (v.z > maxZ) maxZ = v.z;
+      samples++;
+    }
+  });
+
+  if (samples < 30 || maxAbsX < 0.05 || !isFinite(minZ)) {
+    return { scaleX: 1.08, scaleY: 1.0, scaleZ: 1.12, baseY: normBox.min.y + h * 0.55, centerZ: 0 };
+  }
+
+  const depth = Math.max(0.08, maxZ - minZ);
+  // Our reference mannequin bodice has half-width ~0.145 and depth ~0.205
+  const scaleX = THREE.MathUtils.clamp((maxAbsX + 0.016) / 0.148, 0.85, 1.45);
+  const scaleZ = THREE.MathUtils.clamp((depth + 0.028) / 0.205, 0.85, 1.55);
+  const centerZ = (minZ + maxZ) * 0.5;
+  const baseY = normBox.min.y + h * 0.555;
+  return { scaleX, scaleY: 1.0, scaleZ, baseY, centerZ };
+}
+
+/**
+ * Wraps an uploaded GLB/VRM scene so that Doll Studio's 3D outfits, colors,
+ * finishes, textures, tights, hair, skin, hats, hand props, and poses work on it.
+ */
+export function createCustomModelController(gltfScene, sharedMats) {
+  const wrapper = new THREE.Group();
+  wrapper.name = 'customModelWrapper';
+
+  const motionGroup = new THREE.Group();
+  motionGroup.name = 'customMotionGroup';
+  wrapper.add(motionGroup);
+
+  // Normalize scale to ~1.72m height and ground on turntable (y = 0)
+  const rawBox = new THREE.Box3().setFromObject(gltfScene);
+  const rawSize = rawBox.getSize(new THREE.Vector3());
+  const rawCenter = rawBox.getCenter(new THREE.Vector3());
+  const maxH = Math.max(rawSize.y, 0.01);
+  const baseScale = 1.72 / maxH;
+
+  gltfScene.scale.setScalar(baseScale);
+  gltfScene.position.set(-rawCenter.x * baseScale, -rawBox.min.y * baseScale, -rawCenter.z * baseScale);
+  motionGroup.add(gltfScene);
+  motionGroup.updateMatrixWorld(true);
+
+  const normBox = new THREE.Box3().setFromObject(gltfScene);
+  const normSize = normBox.getSize(new THREE.Vector3());
+  const torsoFit = measureTorsoFit(gltfScene, normBox);
+
+  // Collect materials, classify parts, store originals for clean reset
+  const groups = {
+    outfit: [],
+    hair: [],
+    skin: [],
+    legs: [],
+    shoes: [],
+    all: [],
+  };
+  const originals = new Map();
+  const seenMats = new Set();
+  const bones = {};
+  const restRotations = new Map();
+  let meshCount = 0;
+
+  gltfScene.traverse((obj) => {
+    if (obj.isBone) {
+      const slot = matchBone(obj.name || '');
+      if (slot && !bones[slot]) {
+        bones[slot] = obj;
+        restRotations.set(obj, obj.rotation.clone());
+      }
+    }
+    if (!obj.isMesh) return;
+    meshCount++;
+    obj.castShadow = true;
+    obj.receiveShadow = true;
+
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    const mBox = new THREE.Box3().setFromObject(obj);
+    const mCenterY = (mBox.min.y + mBox.max.y) * 0.5;
+    const relY = (mCenterY - normBox.min.y) / Math.max(normSize.y, 0.01);
+
+    for (const mat of mats) {
+      if (!mat || seenMats.has(mat)) continue;
+      seenMats.add(mat);
+
+      originals.set(mat, {
+        color: mat.color ? mat.color.clone() : new THREE.Color('#ffffff'),
+        map: mat.map || null,
+        roughness: typeof mat.roughness === 'number' ? mat.roughness : 0.55,
+        metalness: typeof mat.metalness === 'number' ? mat.metalness : 0.0,
+        sheen: typeof mat.sheen === 'number' ? mat.sheen : 0.0,
+        clearcoat: typeof mat.clearcoat === 'number' ? mat.clearcoat : 0.0,
+        bumpMap: mat.bumpMap || null,
+        bumpScale: typeof mat.bumpScale === 'number' ? mat.bumpScale : 0.0,
+      });
+
+      const label = `${obj.name || ''} ${mat.name || ''}`;
+      groups.all.push(mat);
+
+      if (EYE_RE.test(label)) {
+        // Leave eyes untouched
+      } else if (HAIR_RE.test(label)) {
+        groups.hair.push(mat);
+      } else if (SHOE_RE.test(label)) {
+        groups.shoes.push(mat);
+      } else if (LEG_RE.test(label)) {
+        groups.legs.push(mat);
+      } else if (OUTFIT_RE.test(label)) {
+        groups.outfit.push(mat);
+      } else if (SKIN_RE.test(label)) {
+        groups.skin.push(mat);
+      } else if (relY > 0.35 && relY < 0.84) {
+        groups.outfit.push(mat);
+      }
+    }
+  });
+
+  const isSingleMesh = seenMats.size <= 1;
+  if (groups.outfit.length === 0) {
+    groups.outfit.push(...groups.all);
+  }
+
+  // ===== 3D OUTFIT OVERLAY ANCHOR (auto-fitted to uploaded GLB torso!) =====
+  const garmentAnchor = new THREE.Group();
+  garmentAnchor.name = 'customGarmentAnchor';
+  garmentAnchor.position.set(0, torsoFit.baseY, torsoFit.centerZ);
+  garmentAnchor.scale.set(torsoFit.scaleX, torsoFit.scaleY, torsoFit.scaleZ);
+  motionGroup.add(garmentAnchor);
+
+  let wornOutfitId = null;
+  let activeSkirtMesh = null;
+  let outfitFitScale = 1.0;
+  let outfitOffsetY = 0.0;
+
+  function applyGarmentTransform() {
+    garmentAnchor.scale.set(
+      torsoFit.scaleX * outfitFitScale,
+      torsoFit.scaleY * outfitFitScale,
+      torsoFit.scaleZ * outfitFitScale
+    );
+    garmentAnchor.position.set(0, torsoFit.baseY + outfitOffsetY, torsoFit.centerZ);
+  }
+
+  function buildOutfit(outfitId) {
+    while (garmentAnchor.children.length) garmentAnchor.remove(garmentAnchor.children[0]);
+    activeSkirtMesh = null;
+
+    // 'bodysuit' or 'none' shows the user's clean uploaded GLB without an overlay dress
+    if (!outfitId || outfitId === 'bodysuit' || outfitId === 'none') {
+      wornOutfitId = null;
+      return false;
+    }
+
+    const built = createOutfitMesh(outfitId, sharedMats);
+    garmentAnchor.add(built.group);
+    activeSkirtMesh = built.activeSkirtMesh;
+    wornOutfitId = outfitId;
+    return true;
+  }
+
+  function setOutfitFitScale(s) {
+    outfitFitScale = s;
+    applyGarmentTransform();
+  }
+
+  function setOutfitOffsetY(y) {
+    outfitOffsetY = y;
+    applyGarmentTransform();
+  }
+
+  // Accessory anchors (Hat on head top, Prop at right hand)
+  const hatAnchor = new THREE.Group();
+  hatAnchor.name = 'customHatAnchor';
+  if (bones.head) {
+    hatAnchor.position.set(0, 0.06, 0);
+    bones.head.add(hatAnchor);
+  } else {
+    hatAnchor.position.set(0, normBox.max.y - 0.11, 0.01);
+    motionGroup.add(hatAnchor);
+  }
+
+  const propAnchor = new THREE.Group();
+  propAnchor.name = 'customPropAnchor';
+  if (bones.rightHand) {
+    bones.rightHand.add(propAnchor);
+  } else {
+    propAnchor.position.set(normSize.x * 0.42, normBox.min.y + normSize.y * 0.48, 0.06);
+    motionGroup.add(propAnchor);
+  }
+
+  let activePose = 'stand';
+  let userScale = 1;
+  let userOffsetY = 0;
+
+  function setScale(s) {
+    userScale = s;
+    wrapper.scale.setScalar(userScale);
+  }
+
+  function setOffsetY(y) {
+    userOffsetY = y;
+    wrapper.position.y = userOffsetY;
+  }
+
+  function setOutfitColor(hex) {
+    // When wearing a studio 3D outfit overlay, sharedMats.outfitMat is already updated by doll.setOutfitColor
+    if (wornOutfitId) return;
+    const tint = new THREE.Color(hex);
+    for (const mat of groups.outfit) {
+      if (!mat.color) continue;
+      if (isSingleMesh && originals.get(mat)?.map) {
+        mat.color.copy(new THREE.Color('#ffffff')).lerp(tint, 0.42);
+      } else {
+        mat.color.copy(tint);
+      }
+      mat.needsUpdate = true;
+    }
+  }
+
+  function setFabricFinish(finish) {
+    if (wornOutfitId) return;
+    const tex = sharedMats?.fabricTextures?.[finish] || null;
+    for (const mat of groups.outfit) {
+      if (typeof mat.roughness === 'number') {
+        if (finish === 'velvet') mat.roughness = 0.80;
+        else if (finish === 'silk') mat.roughness = 0.28;
+        else if (finish === 'tweed') mat.roughness = 0.88;
+        else mat.roughness = 0.82;
+      }
+      if (typeof mat.sheen === 'number') {
+        mat.sheen = finish === 'velvet' ? 0.92 : finish === 'silk' ? 0.65 : 0.25;
+      }
+      if (typeof mat.clearcoat === 'number') {
+        mat.clearcoat = finish === 'silk' ? 0.48 : 0.0;
+      }
+      if (tex && !isSingleMesh) {
+        mat.bumpMap = tex;
+        mat.bumpScale = finish === 'tweed' || finish === 'knit' ? 0.012 : 0.004;
+      }
+      mat.needsUpdate = true;
+    }
+  }
+
+  function setCustomTexture(tex) {
+    if (wornOutfitId) return;
+    for (const mat of groups.outfit) {
+      mat.map = tex;
+      if (mat.color) mat.color.set('#ffffff');
+      mat.needsUpdate = true;
+    }
+  }
+
+  function restoreOriginalMaterials() {
+    for (const [mat, orig] of originals.entries()) {
+      if (mat.color) mat.color.copy(orig.color);
+      mat.map = orig.map;
+      if (typeof mat.roughness === 'number') mat.roughness = orig.roughness;
+      if (typeof mat.metalness === 'number') mat.metalness = orig.metalness;
+      if (typeof mat.sheen === 'number') mat.sheen = orig.sheen;
+      if (typeof mat.clearcoat === 'number') mat.clearcoat = orig.clearcoat;
+      mat.bumpMap = orig.bumpMap;
+      if (typeof mat.bumpScale === 'number') mat.bumpScale = orig.bumpScale;
+      mat.needsUpdate = true;
+    }
+  }
+
+  function setHairColor(hex) {
+    if (groups.hair.length === 0) return false;
+    const c = new THREE.Color(hex);
+    for (const mat of groups.hair) {
+      if (mat.color) mat.color.copy(c);
+      mat.needsUpdate = true;
+    }
+    return true;
+  }
+
+  function setSkinTone(hex) {
+    if (groups.skin.length === 0) return false;
+    const c = new THREE.Color(hex);
+    for (const mat of groups.skin) {
+      if (mat.color) {
+        const orig = originals.get(mat);
+        if (orig?.map) mat.color.set('#ffffff').lerp(c, 0.38);
+        else mat.color.copy(c);
+      }
+      mat.needsUpdate = true;
+    }
+    return true;
+  }
+
+  function setTights(mode) {
+    if (groups.legs.length === 0) return false;
+    for (const mat of groups.legs) {
+      const orig = originals.get(mat);
+      if (!mat.color) continue;
+      if (mode === 'bare') {
+        mat.color.copy(orig ? orig.color : new THREE.Color('#ffffff'));
+        if (typeof mat.roughness === 'number') mat.roughness = orig ? orig.roughness : 0.45;
+      } else if (mode === 'nude') {
+        mat.color.set('#f6dfd4');
+        if (typeof mat.roughness === 'number') mat.roughness = 0.24;
+      } else {
+        const alpha = mode === '15d' ? 0.35 : mode === '30d' ? 0.62 : 0.88;
+        mat.color.copy(orig ? orig.color : new THREE.Color('#ffffff')).lerp(new THREE.Color('#191a22'), alpha);
+        if (typeof mat.roughness === 'number') mat.roughness = mode === '15d' ? 0.26 : mode === '30d' ? 0.38 : 0.62;
+      }
+      mat.needsUpdate = true;
+    }
+    return true;
+  }
+
+  function buildHat(hatId) {
+    while (hatAnchor.children.length) hatAnchor.remove(hatAnchor.children[0]);
+    if (hatId && hatId !== 'none') {
+      hatAnchor.add(createHatMesh(hatId, sharedMats));
+    }
+  }
+
+  function buildProp(propId) {
+    while (propAnchor.children.length) propAnchor.remove(propAnchor.children[0]);
+    if (propId && propId !== 'none') {
+      propAnchor.add(createPropMesh(propId, sharedMats));
+    }
+  }
+
+  function setPose(poseId) {
+    activePose = poseId;
+  }
+
+  function lerpBone(slot, rx, ry, rz, k) {
+    const b = bones[slot];
+    if (!b) return;
+    const rest = restRotations.get(b);
+    b.rotation.x = THREE.MathUtils.lerp(b.rotation.x, rest.x + rx, k);
+    b.rotation.y = THREE.MathUtils.lerp(b.rotation.y, rest.y + ry, k);
+    b.rotation.z = THREE.MathUtils.lerp(b.rotation.z, rest.z + rz, k);
+  }
+
+  const hasRig = Object.keys(bones).length >= 3;
+
+  function update(dt, elapsed) {
+    const k = Math.min(1, dt * 7);
+    const breath = Math.sin(elapsed * 2.0) * 0.008;
+    const sway = Math.sin(elapsed * 1.4) * 0.02;
+
+    if (activeSkirtMesh) {
+      activeSkirtMesh.rotation.z = sway;
+      activeSkirtMesh.rotation.x = Math.cos(elapsed * 1.1) * 0.012;
+    }
+
+    let targetPosY = breath;
+    let targetRotY = 0;
+    let targetRotZ = 0;
+    let targetRotX = 0;
+
+    if (activePose === 'wave') {
+      targetRotZ = Math.sin(elapsed * 3.0) * 0.03;
+    } else if (activePose === 'model') {
+      targetRotY = -0.22;
+      targetRotZ = 0.045;
+    } else if (activePose === 'heart') {
+      targetRotX = -0.03;
+      targetPosY = breath + 0.01;
+    } else if (activePose === 'ballet') {
+      targetRotY = Math.sin(elapsed * 1.3) * 0.35;
+      targetPosY = Math.abs(Math.sin(elapsed * 1.3)) * 0.025;
+    } else if (activePose === 'walk') {
+      targetPosY = Math.abs(Math.sin(elapsed * 3.4)) * 0.022;
+      targetRotZ = Math.sin(elapsed * 3.4) * 0.028;
+      targetRotY = Math.cos(elapsed * 3.4) * 0.06;
+    }
+
+    motionGroup.position.y = THREE.MathUtils.lerp(motionGroup.position.y, targetPosY, k);
+    motionGroup.rotation.y = THREE.MathUtils.lerp(motionGroup.rotation.y, targetRotY, k);
+    motionGroup.rotation.z = THREE.MathUtils.lerp(motionGroup.rotation.z, targetRotZ, k);
+    motionGroup.rotation.x = THREE.MathUtils.lerp(motionGroup.rotation.x, targetRotX, k);
+
+    if (!hasRig) return;
+
+    let headZ = Math.sin(elapsed * 0.9) * 0.03;
+    let headY = 0;
+    let spineY = 0;
+    let lArmZ = 0, lArmX = 0, lForeX = 0;
+    let rArmZ = 0, rArmX = 0, rForeX = 0;
+    let lLegX = 0, lKneeX = 0, rLegX = 0, rKneeX = 0;
+
+    if (activePose === 'wave') {
+      headZ = 0.08;
+      rArmZ = 1.65 + Math.sin(elapsed * 5.0) * 0.18;
+      rForeX = -0.45;
+    } else if (activePose === 'model') {
+      spineY = -0.14;
+      headY = 0.14;
+      lArmZ = -0.42;
+      lForeX = -0.85;
+      rLegX = -0.12;
+      rKneeX = 0.18;
+    } else if (activePose === 'heart') {
+      lArmZ = -1.45;
+      lForeX = -1.15;
+      rArmZ = 1.45;
+      rForeX = -1.15;
+    } else if (activePose === 'ballet') {
+      spineY = Math.sin(elapsed * 1.2) * 0.18;
+      lArmZ = -1.65;
+      rArmZ = 0.95;
+      rLegX = -0.18;
+      rKneeX = 0.32;
+    } else if (activePose === 'walk') {
+      const w = Math.sin(elapsed * 3.4);
+      lLegX = w * 0.22;
+      lKneeX = Math.max(0, -w * 0.26);
+      rLegX = -w * 0.22;
+      rKneeX = Math.max(0, w * 0.26);
+      lArmX = -w * 0.18;
+      rArmX = w * 0.18;
+    }
+
+    lerpBone('head', 0, headY, headZ, k);
+    lerpBone('spine', 0, spineY, 0, k);
+    lerpBone('leftUpperArm', lArmX, 0, lArmZ, k);
+    lerpBone('leftLowerArm', lForeX, 0, 0, k);
+    lerpBone('rightUpperArm', rArmX, 0, rArmZ, k);
+    lerpBone('rightLowerArm', rForeX, 0, 0, k);
+    lerpBone('leftUpperLeg', lLegX, 0, 0, k);
+    lerpBone('leftLowerLeg', lKneeX, 0, 0, k);
+    lerpBone('rightUpperLeg', rLegX, 0, 0, k);
+    lerpBone('rightLowerLeg', rKneeX, 0, 0, k);
+  }
+
+  return {
+    root: wrapper,
+    info: {
+      meshCount,
+      materialCount: seenMats.size,
+      boneCount: Object.keys(bones).length,
+      isSingleMesh,
+      hasRig,
+      detectedOutfit: groups.outfit.length,
+      detectedHair: groups.hair.length,
+      detectedSkin: groups.skin.length,
+      detectedLegs: groups.legs.length,
+    },
+    buildOutfit,
+    setOutfitFitScale,
+    setOutfitOffsetY,
+    setScale,
+    setOffsetY,
+    setOutfitColor,
+    setFabricFinish,
+    setCustomTexture,
+    restoreOriginalMaterials,
+    setHairColor,
+    setSkinTone,
+    setTights,
+    buildHat,
+    buildProp,
+    setPose,
+    update,
+  };
+}

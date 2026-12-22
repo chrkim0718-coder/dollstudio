@@ -55,15 +55,15 @@
         <div class="dock-left">
           <button id="outfitDrawerBtn" class="dock-card" type="button" aria-expanded="false">
             <span class="ico">👗</span>
-            <span><small>의상 · 원단</small><b id="activeOutfitLabel">산타 벨벳 드레스</b></span>
+            <span><small>의상 · 원단</small><b id="activeOutfitLabel">실버 쉬폰 러플 드레스</b></span>
           </button>
           <button id="hairDrawerBtn" class="dock-card" type="button" aria-expanded="false">
             <span class="ico">🎀</span>
-            <span><small>헤어 · 소품</small><b id="activeHairLabel">긴 생머리 · 산타 모자</b></span>
+            <span><small>헤어 · 소품</small><b id="activeHairLabel">로우 포니테일 · 모자 없음</b></span>
           </button>
           <button id="poseDrawerBtn" class="dock-card" type="button" aria-expanded="false">
             <span class="ico">✨</span>
-            <span><small>포즈 · 조명</small><b id="activePoseLabel">기본 스탠딩</b></span>
+            <span><small>포즈 · 조명</small><b id="activePoseLabel">런웨이 A포즈</b></span>
           </button>
         </div>
 
@@ -96,8 +96,15 @@
             <button id="restoreSampleBtn" class="outline-btn" type="button">샘플 인형으로 복귀</button>
           </div>
           <div id="customModelControls" class="custom-sliders" hidden>
+            <div id="customModelInfo" class="spec-pill" style="margin:0 0 6px;font-size:12px"></div>
             <label><span>모델 크기</span><input id="customScaleRange" type="range" min="0.5" max="2.0" step="0.05" value="1"></label>
-            <label><span>높이 위치</span><input id="customOffsetRange" type="range" min="-0.6" max="0.6" step="0.02" value="0"></label>
+            <label><span>모델 높이</span><input id="customOffsetRange" type="range" min="-0.6" max="0.6" step="0.02" value="0"></label>
+            <label><span>의상 핏 크기</span><input id="outfitFitRange" type="range" min="0.75" max="1.4" step="0.02" value="1"></label>
+            <label><span>의상 높이</span><input id="outfitOffsetRange" type="range" min="-0.25" max="0.25" step="0.01" value="0"></label>
+            <div class="btn-row" style="margin-top:6px">
+              <button id="stripCustomOutfitBtn" class="outline-btn" type="button">입힌 의상 벗기기</button>
+              <button id="restoreCustomMatBtn" class="outline-btn" type="button">원본 재질 복원</button>
+            </div>
           </div>
         </section>
 
@@ -119,20 +126,20 @@
         <h2 id="outfitTitle">의상 및 원단 스타일</h2>
 
         <section class="grp">
-          <h3>시즌 코스튬 · 의상 (6종)</h3>
+          <h3>시즌 코스튬 · 마네킹 의상 (9종)</h3>
           <div class="grid-2" id="outfitList"></div>
         </section>
 
         <section class="grp">
-          <h3>아틀리에 원단 염색 (8종)</h3>
+          <h3>아틀리에 원단 염색 (9종)</h3>
           <div class="color-row" id="fabricColorList"></div>
         </section>
 
         <section class="grp">
           <h3>원단 질감</h3>
           <div class="seg-4" id="finishList">
-            <button type="button" data-finish="velvet" aria-pressed="true">벨벳</button>
-            <button type="button" data-finish="silk" aria-pressed="false">실크 글로스</button>
+            <button type="button" data-finish="velvet" aria-pressed="false">벨벳</button>
+            <button type="button" data-finish="silk" aria-pressed="true">실크 쉬폰</button>
             <button type="button" data-finish="tweed" aria-pressed="false">트위드</button>
             <button type="button" data-finish="knit" aria-pressed="false">매트 니트</button>
           </div>
@@ -140,10 +147,11 @@
 
         <section class="grp">
           <h3>레그웨어 · 데니어</h3>
-          <div class="seg-4" id="tightsList">
+          <div class="seg-5" id="tightsList">
             <button type="button" data-tights="bare" aria-pressed="false">맨다리</button>
+            <button type="button" data-tights="nude" aria-pressed="true">누드 시어</button>
             <button type="button" data-tights="15d" aria-pressed="false">15D 시어</button>
-            <button type="button" data-tights="30d" aria-pressed="true">30D 세미</button>
+            <button type="button" data-tights="30d" aria-pressed="false">30D 세미</button>
             <button type="button" data-tights="60d" aria-pressed="false">60D 불투명</button>
           </div>
         </section>
@@ -155,9 +163,10 @@
         <h2 id="hairTitle">헤어 · 모자 · 소품</h2>
 
         <section class="grp">
-          <h3>헤어스타일 (5종)</h3>
-          <div class="seg-5" id="hairStyleList">
-            <button type="button" data-hair="long" aria-pressed="true">긴 생머리</button>
+          <h3>헤어스타일 (6종)</h3>
+          <div class="grid-3" id="hairStyleList">
+            <button type="button" data-hair="ponytail" aria-pressed="true">로우 포니테일</button>
+            <button type="button" data-hair="long" aria-pressed="false">긴 생머리</button>
             <button type="button" data-hair="wave" aria-pressed="false">웨이브</button>
             <button type="button" data-hair="twin" aria-pressed="false">트윈테일</button>
             <button type="button" data-hair="bob" aria-pressed="false">단발 보브</button>
@@ -173,8 +182,8 @@
         <section class="grp">
           <h3>모자 · 머리장식 (5종)</h3>
           <div class="seg-5" id="hatList">
-            <button type="button" data-hat="none" aria-pressed="false">없음</button>
-            <button type="button" data-hat="santaHat" aria-pressed="true">산타 모자</button>
+            <button type="button" data-hat="none" aria-pressed="true">없음</button>
+            <button type="button" data-hat="santaHat" aria-pressed="false">산타 모자</button>
             <button type="button" data-hat="beret" aria-pressed="false">베레모</button>
             <button type="button" data-hat="ribbon" aria-pressed="false">리본</button>
             <button type="button" data-hat="tiara" aria-pressed="false">티아라</button>
@@ -184,8 +193,8 @@
         <section class="grp">
           <h3>핸드 소품 (4종)</h3>
           <div class="seg-4" id="propList">
-            <button type="button" data-prop="none" aria-pressed="false">없음</button>
-            <button type="button" data-prop="gift" aria-pressed="true">선물상자</button>
+            <button type="button" data-prop="none" aria-pressed="true">없음</button>
+            <button type="button" data-prop="gift" aria-pressed="false">선물상자</button>
             <button type="button" data-prop="bag" aria-pressed="false">미니백</button>
             <button type="button" data-prop="wand" aria-pressed="false">매직완드</button>
           </div>
