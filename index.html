@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#2c1d28">
+  <title>DOLL STUDIO — 3D 전신 패션 인형놀이 &amp; 시즌 코스튬 스튜디오</title>
+  <meta name="description" content="브라우저에서 바로 즐기는 3D 전신 인형놀이 스튜디오! 산타 벨벳 드레스, 겨울 코트, 파티 드레스, 헤어·소품·원단 염색·포즈·눈 내리는 스튜디오 조명까지 무료로 코디해 보세요.">
+  <meta name="keywords" content="3D 인형놀이, 드레스업 게임, 패션 돌 스튜디오, 산타 코스튬 코디, Three.js 3D 아바타, 온라인 옷입히기">
+  <meta name="google-adsense-account" content="ca-pub-3321070604000141">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3321070604000141" crossorigin="anonymous"></script>
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.min.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main>
+    <section id="stage" class="stage" data-mood="winter" aria-label="DOLL STUDIO 3D 전신 인형놀이 스튜디오">
+      <canvas id="scene" tabindex="0" aria-label="드래그하여 360도 회전, 휠로 확대/축소할 수 있습니다."></canvas>
+
+      <header class="topbar">
+        <a class="brand" href="#stage">
+          <span class="brand-emblem" aria-hidden="true">D</span>
+          <span class="brand-copy">
+            <span class="brand-title">DOLL STUDIO <em class="brand-badge">3D 인형놀이</em></span>
+            <small class="brand-sub">전신 패션 돌 · 시즌 코스튬 드레스업 스튜디오</small>
+          </span>
+        </a>
+
+        <nav class="studio-nav" aria-label="카메라 및 메뉴">
+          <div class="cam-bar" id="camBar" role="group" aria-label="카메라 프리셋">
+            <button type="button" data-cam="full" aria-pressed="true">전신</button>
+            <button type="button" data-cam="upper" aria-pressed="false">상반신</button>
+            <button type="button" data-cam="face" aria-pressed="false">얼굴</button>
+            <button type="button" data-cam="side" aria-pressed="false">측면</button>
+            <button type="button" data-cam="back" aria-pressed="false">뒷면</button>
+          </div>
+          <button id="customAssetBtn" class="pill-btn" type="button">📂 내 모델·원단</button>
+          <button id="randomBtn" class="pill-btn" type="button">🎲 랜덤 코디</button>
+          <button id="photoBtn" class="pill-btn accent" type="button">📸 포토카드</button>
+        </nav>
+      </header>
+
+      <div class="dock">
+        <div class="dock-left">
+          <button id="outfitDrawerBtn" class="dock-card" type="button" aria-expanded="false">
+            <span class="ico">👗</span>
+            <span><small>의상 · 원단</small><b id="activeOutfitLabel">산타 벨벳 드레스</b></span>
+          </button>
+          <button id="hairDrawerBtn" class="dock-card" type="button" aria-expanded="false">
+            <span class="ico">🎀</span>
+            <span><small>헤어 · 소품</small><b id="activeHairLabel">긴 생머리 · 산타 모자</b></span>
+          </button>
+          <button id="poseDrawerBtn" class="dock-card" type="button" aria-expanded="false">
+            <span class="ico">✨</span>
+            <span><small>포즈 · 조명</small><b id="activePoseLabel">기본 스탠딩</b></span>
+          </button>
+        </div>
+
+        <div class="dock-right">
+          <button id="snowToggleBtn" class="action-btn" type="button" aria-pressed="true">❄️ 눈 내리기</button>
+          <button id="spinToggleBtn" class="action-btn" type="button" aria-pressed="false">🔄 회전</button>
+          <button id="slowMoBtn" class="action-btn" type="button" aria-pressed="false">0.25×</button>
+          <button id="resetViewBtn" class="action-btn" type="button">초기화</button>
+        </div>
+      </div>
+
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+      <div id="dropOverlay" class="drop-overlay" hidden>
+        <div><strong>📂 .vrm / .glb 3D 모델 또는 원단 이미지(.png/.jpg)를 여기에 놓으세요</strong><small>100% 브라우저 로컬 처리 · 서버 업로드 없음</small></div>
+      </div>
+
+      <!-- Custom VRM/GLB Model & Fabric Texture Upload Modal -->
+      <dialog id="customDialog" class="drawer center-modal" aria-labelledby="customTitle">
+        <form method="dialog"><button class="close-x" aria-label="닫기">✕</button></form>
+        <h2 id="customTitle">내 3D 모델 · 커스텀 원단 불러오기</h2>
+        <p class="lead">기본 샘플 인형 외에도 직접 가진 <strong>.vrm / .glb</strong> 전신 아바타나 <strong>원단 패턴 이미지(.png/.jpg)</strong>를 불러와 스튜디오 조명·눈 효과·포토카드로 자유롭게 활용할 수 있습니다. (100% 로컬 처리)</p>
+
+        <section class="grp">
+          <h3>1. 내 3D 아바타 / 모델 (.vrm, .glb, .gltf)</h3>
+          <div class="btn-row">
+            <label class="primary-btn file-btn">
+              <span>3D 모델 선택</span>
+              <input id="modelFileInput" type="file" accept=".vrm,.glb,.gltf" hidden>
+            </label>
+            <button id="restoreSampleBtn" class="outline-btn" type="button">샘플 인형으로 복귀</button>
+          </div>
+          <div id="customModelControls" class="custom-sliders" hidden>
+            <label><span>모델 크기</span><input id="customScaleRange" type="range" min="0.5" max="2.0" step="0.05" value="1"></label>
+            <label><span>높이 위치</span><input id="customOffsetRange" type="range" min="-0.6" max="0.6" step="0.02" value="0"></label>
+          </div>
+        </section>
+
+        <section class="grp">
+          <h3>2. 내 원단 패턴 이미지 (.png, .jpg, .webp)</h3>
+          <div class="btn-row">
+            <label class="outline-btn file-btn">
+              <span>원단 이미지 입히기</span>
+              <input id="texFileInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+            </label>
+            <button id="clearTexBtn" class="outline-btn" type="button">원단 이미지 제거</button>
+          </div>
+        </section>
+      </dialog>
+
+      <!-- Drawer 1: 의상 · 원단 -->
+      <dialog id="outfitDialog" class="drawer" aria-labelledby="outfitTitle">
+        <form method="dialog"><button class="close-x" aria-label="닫기">✕</button></form>
+        <h2 id="outfitTitle">의상 및 원단 스타일</h2>
+
+        <section class="grp">
+          <h3>시즌 코스튬 · 의상 (6종)</h3>
+          <div class="grid-2" id="outfitList"></div>
+        </section>
+
+        <section class="grp">
+          <h3>아틀리에 원단 염색 (8종)</h3>
+          <div class="color-row" id="fabricColorList"></div>
+        </section>
+
+        <section class="grp">
+          <h3>원단 질감</h3>
+          <div class="seg-4" id="finishList">
+            <button type="button" data-finish="velvet" aria-pressed="true">벨벳</button>
+            <button type="button" data-finish="silk" aria-pressed="false">실크 글로스</button>
+            <button type="button" data-finish="tweed" aria-pressed="false">트위드</button>
+            <button type="button" data-finish="knit" aria-pressed="false">매트 니트</button>
+          </div>
+        </section>
+
+        <section class="grp">
+          <h3>레그웨어 · 데니어</h3>
+          <div class="seg-4" id="tightsList">
+            <button type="button" data-tights="bare" aria-pressed="false">맨다리</button>
+            <button type="button" data-tights="15d" aria-pressed="false">15D 시어</button>
+            <button type="button" data-tights="30d" aria-pressed="true">30D 세미</button>
+            <button type="button" data-tights="60d" aria-pressed="false">60D 불투명</button>
+          </div>
+        </section>
+      </dialog>
+
+      <!-- Drawer 2: 헤어 · 소품 -->
+      <dialog id="hairDialog" class="drawer" aria-labelledby="hairTitle">
+        <form method="dialog"><button class="close-x" aria-label="닫기">✕</button></form>
+        <h2 id="hairTitle">헤어 · 모자 · 소품</h2>
+
+        <section class="grp">
+          <h3>헤어스타일 (5종)</h3>
+          <div class="seg-5" id="hairStyleList">
+            <button type="button" data-hair="long" aria-pressed="true">긴 생머리</button>
+            <button type="button" data-hair="wave" aria-pressed="false">웨이브</button>
+            <button type="button" data-hair="twin" aria-pressed="false">트윈테일</button>
+            <button type="button" data-hair="bob" aria-pressed="false">단발 보브</button>
+            <button type="button" data-hair="bun" aria-pressed="false">업스타일</button>
+          </div>
+        </section>
+
+        <section class="grp">
+          <h3>헤어 컬러 (8종)</h3>
+          <div class="color-row" id="hairColorList"></div>
+        </section>
+
+        <section class="grp">
+          <h3>모자 · 머리장식 (5종)</h3>
+          <div class="seg-5" id="hatList">
+            <button type="button" data-hat="none" aria-pressed="false">없음</button>
+            <button type="button" data-hat="santaHat" aria-pressed="true">산타 모자</button>
+            <button type="button" data-hat="beret" aria-pressed="false">베레모</button>
+            <button type="button" data-hat="ribbon" aria-pressed="false">리본</button>
+            <button type="button" data-hat="tiara" aria-pressed="false">티아라</button>
+          </div>
+        </section>
+
+        <section class="grp">
+          <h3>핸드 소품 (4종)</h3>
+          <div class="seg-4" id="propList">
+            <button type="button" data-prop="none" aria-pressed="false">없음</button>
+            <button type="button" data-prop="gift" aria-pressed="true">선물상자</button>
+            <button type="button" data-prop="bag" aria-pressed="false">미니백</button>
+            <button type="button" data-prop="wand" aria-pressed="false">매직완드</button>
+          </div>
+        </section>
+      </dialog>
+
+      <!-- Drawer 3: 포즈 · 표정 · 피부 · 조명 -->
+      <dialog id="poseDialog" class="drawer" aria-labelledby="poseTitle">
+        <form method="dialog"><button class="close-x" aria-label="닫기">✕</button></form>
+        <h2 id="poseTitle">포즈 · 표정 · 스튜디오 조명</h2>
+
+        <section class="grp">
+          <h3>전신 포즈 (6종)</h3>
+          <div class="grid-3" id="poseList"></div>
+        </section>
+
+        <section class="grp">
+          <h3>표정 (4종)</h3>
+          <div class="seg-4" id="expList">
+            <button type="button" data-exp="smile" aria-pressed="true">미소</button>
+            <button type="button" data-exp="wink" aria-pressed="false">윙크</button>
+            <button type="button" data-exp="surprise" aria-pressed="false">놀람</button>
+            <button type="button" data-exp="chic" aria-pressed="false">도도</button>
+          </div>
+        </section>
+
+        <section class="grp">
+          <h3>피부 톤 (4종)</h3>
+          <div class="color-row" id="skinList"></div>
+        </section>
+
+        <section class="grp">
+          <h3>스튜디오 조명 (4종)</h3>
+          <div class="seg-4" id="moodList">
+            <button type="button" data-mood="winter" aria-pressed="true">윈터 로즈</button>
+            <button type="button" data-mood="slate" aria-pressed="false">스튜디오</button>
+            <button type="button" data-mood="golden" aria-pressed="false">골든 아워</button>
+            <button type="button" data-mood="noir" aria-pressed="false">미드나잇</button>
+          </div>
+        </section>
+      </dialog>
+
+      <!-- Photo Card Export Modal -->
+      <dialog id="photoDialog" class="drawer center-modal" aria-labelledby="photoTitle">
+        <form method="dialog"><button class="close-x" aria-label="닫기">✕</button></form>
+        <h2 id="photoTitle">인형 포토카드 저장 &amp; 공유</h2>
+        <p class="lead">현재 코디한 3D 인형을 고화질 PNG 포토카드로 저장하거나 링크로 공유할 수 있습니다.</p>
+        <div class="spec-pill" id="photoSpec">산타 벨벳 드레스 · 산타 모자</div>
+
+        <section class="grp">
+          <h3>포토카드 비율</h3>
+          <div class="seg-4" id="ratioList">
+            <button type="button" data-ratio="raw" aria-pressed="true">원본</button>
+            <button type="button" data-ratio="9:16" aria-pressed="false">9:16</button>
+            <button type="button" data-ratio="4:5" aria-pressed="false">4:5</button>
+            <button type="button" data-ratio="1:1" aria-pressed="false">1:1</button>
+          </div>
+        </section>
+
+        <div class="btn-row">
+          <button id="downloadPngBtn" class="primary-btn" type="button">PNG 포토카드 저장</button>
+          <button id="copyLinkBtn" class="outline-btn" type="button">코디 링크 복사</button>
+        </div>
+      </dialog>
+    </section>
+
+    <!-- Below-the-fold Editorial Guide + Policy-Safe AdSense Area -->
+    <article class="guide" aria-label="DOLL STUDIO 가이드">
+      <div class="guide-shell">
+        <aside class="ad-slot-band" aria-label="광고 영역">
+          <span class="ad-slot-label">광고 · ADVERTISEMENT</span>
+          <ins class="adsbygoogle"
+            style="display:block"
+            data-ad-client="ca-pub-3321070604000141"
+            data-ad-format="auto"
+            data-full-width-responsive="true"></ins>
+          <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+        </aside>
+
+        <header class="guide-hero">
+          <p class="kicker">DOLL STUDIO · 3D FULL-BODY FASHION DOLL DRESS-UP</p>
+          <h1>DOLL STUDIO — 브라우저에서 즐기는 3D 전신 인형놀이 &amp; 시즌 코스튬 스튜디오</h1>
+          <p class="guide-lead">산타 벨벳 드레스와 화이트 퍼 트리밍부터 윈터 체크 코트, 로열 파티 드레스, 파리지앵 트위드까지. 별도 앱 설치 없이 360° 회전하는 3D 패션 돌의 의상·원단 질감·헤어·소품·포즈를 자유롭게 조합하고 나만의 포토카드로 저장해 보세요.</p>
+        </header>
+
+        <section class="guide-grid">
+          <article class="info-card">
+            <h3>6종 시즌 코스튬 &amp; 4종 원단 셰이더</h3>
+            <p>벨벳(Velvet), 실크 글로스(Silk), 트위드(Tweed), 매트 니트(Knit) 4가지 물리 기반 원단 질감과 8가지 아틀리에 염색 컬러를 실시간으로 조합할 수 있습니다.</p>
+          </article>
+          <article class="info-card">
+            <h3>헤어 · 모자 · 핸드 소품 커스텀</h3>
+            <p>5가지 헤어스타일과 8가지 헤어 컬러, 산타 모자·베레모·리본·티아라 등 머리장식과 선물상자·미니백·매직완드 소품을 조합해 수천 가지 스타일을 연출할 수 있습니다.</p>
+          </article>
+          <article class="info-card">
+            <h3>전신 관절 포즈 &amp; 눈 내리는 조명</h3>
+            <p>손 흔들기 인사, 모델 힙, 하트 포즈, 발레 턴 등 6가지 애니메이션 포즈와 4가지 표정, 3D 눈송이 파티클 및 0.25× 슬로우 모션을 지원합니다.</p>
+          </article>
+          <article class="info-card">
+            <h3>100% 저작권 프리 · 로컬 브라우저 실행</h3>
+            <p>모든 3D 모델과 렌더링, 포토카드 PNG 생성은 서버 업로드 없이 브라우저 내부에서 100% 로컬로 동작하며, 누구나 무료로 안전하게 이용할 수 있습니다.</p>
+          </article>
+        </section>
+
+        <footer class="guide-footer">
+          <div class="footer-brand">
+            <strong>DOLL STUDIO</strong>
+            <span>· 3D 전신 패션 인형놀이 스튜디오 (독립 운영 웹앱)</span>
+          </div>
+          <nav class="footer-links" aria-label="Footer">
+            <a href="#stage">스튜디오로 이동 ↑</a>
+            <a href="./about.html">사이트·운영자 소개</a>
+            <a href="./privacy.html">개인정보처리방침</a>
+            <a href="./terms.html">이용약관</a>
+            <a href="mailto:phiskim@gmail.com">문의 (phiskim@gmail.com)</a>
+          </nav>
+        </footer>
+      </div>
+    </article>
+  </main>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

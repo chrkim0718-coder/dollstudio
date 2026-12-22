@@ -1,0 +1,12 @@
+{
+  "name": "doll-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DOLL STUDIO — Interactive 3D Full-Body Fashion Doll Dress-Up & Costume Studio",
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "dev": "node scripts/serve.mjs",
+    "build": "node scripts/build-dist.mjs"
+  }
+}
