@@ -83,17 +83,26 @@
       <!-- Custom VRM/GLB Model & Fabric Texture Upload Modal -->
       <dialog id="customDialog" class="drawer center-modal" aria-labelledby="customTitle">
         <form method="dialog"><button class="close-x" aria-label="닫기">✕</button></form>
-        <h2 id="customTitle">내 3D 모델 · 커스텀 원단 불러오기</h2>
-        <p class="lead">기본 샘플 인형 외에도 직접 가진 <strong>.vrm / .glb</strong> 전신 아바타나 <strong>원단 패턴 이미지(.png/.jpg)</strong>를 불러와 스튜디오 조명·눈 효과·포토카드로 자유롭게 활용할 수 있습니다. (100% 로컬 처리)</p>
+        <h2 id="customTitle">VRoid 샘플 · 내 3D 모델 · 원단</h2>
+        <p class="lead"><strong>.vrm (VRoid 권장)</strong> 파일은 포즈·원단 염색·헤어 컬러·모자/소품이 모두 자연스럽게 연동됩니다. <strong>.glb</strong> 파일은 스튜디오 뷰어 및 3D 의상 덧입히기로 활용할 수 있습니다. (100% 브라우저 로컬 처리)</p>
 
         <section class="grp">
-          <h3>1. 내 3D 아바타 / 모델 (.vrm, .glb, .gltf)</h3>
+          <h3>1. 기본 VRoid 샘플 마네킹 (3종)</h3>
+          <div class="grid-3 sample-switcher" role="group" aria-label="기본 VRoid 샘플 선택">
+            <button type="button" data-sample="a" aria-pressed="true">샘플 A · 가디건</button>
+            <button type="button" data-sample="b" aria-pressed="false">샘플 B · 스트릿</button>
+            <button type="button" data-sample="c" aria-pressed="false">샘플 C · 캐주얼</button>
+          </div>
+        </section>
+
+        <section class="grp">
+          <h3>2. 내 3D 아바타 불러오기 (.vrm 권장 / .glb 지원)</h3>
           <div class="btn-row">
             <label class="primary-btn file-btn">
-              <span>3D 모델 선택</span>
+              <span>.vrm / .glb 파일 선택</span>
               <input id="modelFileInput" type="file" accept=".vrm,.glb,.gltf" hidden>
             </label>
-            <button id="restoreSampleBtn" class="outline-btn" type="button">샘플 인형으로 복귀</button>
+            <button id="restoreSampleBtn" class="outline-btn" type="button">기본 샘플로 복귀</button>
           </div>
           <div id="customModelControls" class="custom-sliders" hidden>
             <div id="customModelInfo" class="spec-pill" style="margin:0 0 6px;font-size:12px"></div>
@@ -109,7 +118,7 @@
         </section>
 
         <section class="grp">
-          <h3>2. 내 원단 패턴 이미지 (.png, .jpg, .webp)</h3>
+          <h3>3. 내 원단 패턴 이미지 (.png, .jpg, .webp)</h3>
           <div class="btn-row">
             <label class="outline-btn file-btn">
               <span>원단 이미지 입히기</span>
@@ -124,6 +133,15 @@
       <dialog id="outfitDialog" class="drawer" aria-labelledby="outfitTitle">
         <form method="dialog"><button class="close-x" aria-label="닫기">✕</button></form>
         <h2 id="outfitTitle">의상 및 원단 스타일</h2>
+
+        <section class="grp">
+          <h3>VRoid 기본 마네킹 (3종)</h3>
+          <div class="grid-3 sample-switcher" role="group" aria-label="기본 VRoid 마네킹 전환">
+            <button type="button" data-sample="a" aria-pressed="true">샘플 A · 가디건</button>
+            <button type="button" data-sample="b" aria-pressed="false">샘플 B · 스트릿</button>
+            <button type="button" data-sample="c" aria-pressed="false">샘플 C · 캐주얼</button>
+          </div>
+        </section>
 
         <section class="grp">
           <h3>시즌 코스튬 · 마네킹 의상 (9종)</h3>

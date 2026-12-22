@@ -353,7 +353,25 @@ function clearCustomModel() {
   customModelControls.hidden = true;
 }
 
-const DEFAULT_SAMPLE_URL = './assets/samples/mannequin_a.vrm';
+const SAMPLE_MODELS = {
+  a: { url: './assets/samples/mannequin_a.vrm', name: 'VRoid 샘플 A · 가디건' },
+  b: { url: './assets/samples/mannequin_b.vrm', name: 'VRoid 샘플 B · 스트릿' },
+  c: { url: './assets/samples/mannequin_c.vrm', name: 'VRoid 샘플 C · 캐주얼' },
+};
+let activeSampleKey = 'a';
+
+function syncSampleButtons(key) {
+  document.querySelectorAll('.sample-switcher button').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.sample === key));
+  });
+}
+
+function loadSampleModel(key, { isDefault = false } = {}) {
+  const s = SAMPLE_MODELS[key] || SAMPLE_MODELS.a;
+  activeSampleKey = key;
+  syncSampleButtons(key);
+  return load3DModelFromUrl(s.url, s.name, { isDefault });
+}
 
 let cachedGLTFLoader = null;
 async function getGLTFLoader() {
@@ -440,8 +458,15 @@ texFileInput.addEventListener('change', (e) => {
   if (f) loadCustomTextureFile(f);
   e.target.value = '';
 });
+document.querySelectorAll('.sample-switcher button').forEach((b) => {
+  b.addEventListener('click', () => {
+    const key = b.dataset.sample;
+    if (key) loadSampleModel(key, { isDefault: false });
+  });
+});
+
 document.querySelector('#restoreSampleBtn').addEventListener('click', () => {
-  load3DModelFromUrl(DEFAULT_SAMPLE_URL, '기본 VRoid 샘플 마네킹', { isDefault: false });
+  loadSampleModel(activeSampleKey, { isDefault: false });
 });
 document.querySelector('#clearTexBtn').addEventListener('click', () => {
   doll.clearCustomTexture(state.finish, state.fabricColor);
@@ -634,7 +659,7 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 updateLabels();
-load3DModelFromUrl(DEFAULT_SAMPLE_URL, '기본 VRoid 샘플 마네킹', { isDefault: true });
+loadSampleModel('a', { isDefault: true });
 
 let lastMs = performance.now();
 let elapsed = 0;
