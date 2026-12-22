@@ -1,23 +1,23 @@
 import * as THREE from 'three';
 import { createHatMesh, createPropMesh, createOutfitMesh } from './doll.js';
 
-const OUTFIT_RE = /(dress|cloth|outfit|garment|fabric|shirt|blouse|top|skirt|coat|jacket|pant|jean|short|suit|bodysuit|corset|sleeve|ribbon|belt|collar|scarf|sweater|knit|tweed|vest)/i;
-const HAIR_RE = /(hair|bang|ponytail|braid|wig|strand|eyebrow|brow)/i;
-const SKIN_RE = /(skin|body|face|head|arm|hand|neck|torso|chest|ear|finger|flesh)/i;
+const OUTFIT_RE = /(dress|cloth|outfit|garment|fabric|shirt|blouse|tops?|skirt|bottoms?|coat|jacket|pant|jean|short|suit|bodysuit|corset|sleeve|ribbon|belt|collar|scarf|sweater|knit|tweed|vest)/i;
+const HAIR_RE = /(hair|bang|ponytail|braid|wig|strand)/i;
+const SKIN_RE = /(skin|body|face_00|arm|hand|neck|torso|chest|ear|finger|flesh)/i;
 const LEG_RE = /(leg|thigh|calf|tights|stocking|sock|pantyhose)/i;
-const EYE_RE = /(eye|iris|cornea|sclera|pupil|lash|teeth|tongue|mouth|lip)/i;
+const EYE_RE = /(eye|iris|cornea|sclera|pupil|lash|eyeline|brow|teeth|tongue|mouth|lip)/i;
 const SHOE_RE = /(shoe|boot|heel|flat|sandal|sole|foot|feet|footwear|sneaker)/i;
 
-function matchBone(name) {
-  const n = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+function matchBone(rawName) {
+  const n = rawName.toLowerCase().replace(/[^a-z0-9]/g, '');
   if (n === 'hips' || n.endsWith('hips') || n === 'pelvis') return 'hips';
   if (n.includes('spine2') || n.includes('upperchest') || n.includes('chest')) return 'chest';
   if (n.includes('spine1') || n === 'spine' || n.endsWith('spine')) return 'spine';
   if (n.includes('neck')) return 'neck';
   if (n === 'head' || n.endsWith('head')) return 'head';
 
-  const isL = n.includes('left') || n.startsWith('l') || n.endsWith('l');
-  const isR = n.includes('right') || n.startsWith('r') || n.endsWith('r');
+  const isL = /(^|[_\-.\s])l([_\-.\s]|$)|left/i.test(rawName);
+  const isR = /(^|[_\-.\s])r([_\-.\s]|$)|right/i.test(rawName);
 
   if (n.includes('upperarm') || (n.includes('arm') && !n.includes('fore') && !n.includes('lower'))) {
     if (isL && !isR) return 'leftUpperArm';
@@ -90,13 +90,20 @@ function measureTorsoFit(gltfScene, normBox) {
  * Wraps an uploaded GLB/VRM scene so that Doll Studio's 3D outfits, colors,
  * finishes, textures, tights, hair, skin, hats, hand props, and poses work on it.
  */
-export function createCustomModelController(gltfScene, sharedMats) {
+export function createCustomModelController(gltfScene, sharedMats, opts = {}) {
+  const isVrm0 = Boolean(opts.isVrm0);
   const wrapper = new THREE.Group();
   wrapper.name = 'customModelWrapper';
 
   const motionGroup = new THREE.Group();
   motionGroup.name = 'customMotionGroup';
   wrapper.add(motionGroup);
+
+  // VRM 0.x models face -Z by default; rotate to face camera (+Z)
+  if (isVrm0) {
+    gltfScene.rotation.y = Math.PI;
+    gltfScene.updateMatrixWorld(true);
+  }
 
   // Normalize scale to ~1.72m height and ground on turntable (y = 0)
   const rawBox = new THREE.Box3().setFromObject(gltfScene);
@@ -445,33 +452,37 @@ export function createCustomModelController(gltfScene, sharedMats) {
 
     if (!hasRig) return;
 
+    // Drive humanoid bones relative to rest pose
+    // For VRM 0.x (T-pose default), lower arms smoothly into natural runway A-pose
+    const baseLArmZ = isVrm0 ? -1.12 : 0;
+    const baseRArmZ = isVrm0 ? 1.12 : 0;
     let headZ = Math.sin(elapsed * 0.9) * 0.03;
     let headY = 0;
     let spineY = 0;
-    let lArmZ = 0, lArmX = 0, lForeX = 0;
-    let rArmZ = 0, rArmX = 0, rForeX = 0;
+    let lArmZ = baseLArmZ, lArmX = 0, lForeX = 0;
+    let rArmZ = baseRArmZ, rArmX = 0, rForeX = 0;
     let lLegX = 0, lKneeX = 0, rLegX = 0, rKneeX = 0;
 
     if (activePose === 'wave') {
       headZ = 0.08;
-      rArmZ = 1.65 + Math.sin(elapsed * 5.0) * 0.18;
+      rArmZ = (isVrm0 ? -0.45 : 1.65) + Math.sin(elapsed * 5.0) * 0.18;
       rForeX = -0.45;
     } else if (activePose === 'model') {
       spineY = -0.14;
       headY = 0.14;
-      lArmZ = -0.42;
-      lForeX = -0.85;
+      lArmZ = baseLArmZ + (isVrm0 ? 0.35 : -0.42);
+      lForeX = -0.75;
       rLegX = -0.12;
       rKneeX = 0.18;
     } else if (activePose === 'heart') {
-      lArmZ = -1.45;
+      lArmZ = isVrm0 ? 0.55 : -1.45;
       lForeX = -1.15;
-      rArmZ = 1.45;
+      rArmZ = isVrm0 ? -0.55 : 1.45;
       rForeX = -1.15;
     } else if (activePose === 'ballet') {
       spineY = Math.sin(elapsed * 1.2) * 0.18;
-      lArmZ = -1.65;
-      rArmZ = 0.95;
+      lArmZ = isVrm0 ? 0.65 : -1.65;
+      rArmZ = isVrm0 ? 0.25 : 0.95;
       rLegX = -0.18;
       rKneeX = 0.32;
     } else if (activePose === 'walk') {

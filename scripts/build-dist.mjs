@@ -15,7 +15,7 @@ const FILES = [
   'robots.txt',
   'ads.txt',
 ];
-const DIRS = ['src', 'vendor'];
+const DIRS = ['src', 'vendor', 'assets'];
 
 fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(dist, { recursive: true });

@@ -808,12 +808,12 @@ export function createFashionDoll() {
   const torsoGeo = makeLoftedGeometry([
     { y: -0.07, rx: 0.115, zFront: 0.072, zBack: 0.082, glute: 0.014 },
     { y: -0.01, rx: 0.146, zFront: 0.088, zBack: 0.104, glute: 0.022 },
-    { y: 0.06,  rx: 0.136, zFront: 0.084, zBack: 0.094, glute: 0.010 },
-    { y: 0.14,  rx: 0.104, zFront: 0.074, zBack: 0.072, zOffset: 0.004 }, // slender waist
-    { y: 0.23,  rx: 0.118, zFront: 0.084, zBack: 0.078, zOffset: 0.004 }, // lower ribcage
-    { y: 0.32,  rx: 0.134, zFront: 0.102, zBack: 0.088, bust: 0.032 },   // sculpted bust
-    { y: 0.39,  rx: 0.144, zFront: 0.092, zBack: 0.086, bust: 0.014 },   // upper chest
-    { y: 0.45,  rx: 0.162, zFront: 0.072, zBack: 0.076 },                 // collarbone / shoulders
+    { y: 0.06, rx: 0.136, zFront: 0.084, zBack: 0.094, glute: 0.010 },
+    { y: 0.14, rx: 0.104, zFront: 0.074, zBack: 0.072, zOffset: 0.004 }, // slender waist
+    { y: 0.23, rx: 0.118, zFront: 0.084, zBack: 0.078, zOffset: 0.004 }, // lower ribcage
+    { y: 0.32, rx: 0.134, zFront: 0.102, zBack: 0.088, bust: 0.032 },   // sculpted bust
+    { y: 0.39, rx: 0.144, zFront: 0.092, zBack: 0.086, bust: 0.014 },   // upper chest
+    { y: 0.45, rx: 0.162, zFront: 0.072, zBack: 0.076 },                 // collarbone / shoulders
     { y: 0.495, rx: 0.088, zFront: 0.056, zBack: 0.060 },                 // trapezius taper
     { y: 0.525, rx: 0.044, zFront: 0.042, zBack: 0.044 },                 // neck base
   ], 48);

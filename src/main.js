@@ -42,8 +42,9 @@ const fillLight = new THREE.DirectionalLight(0xffd8e4, 0.55);
 fillLight.position.set(-2.4, 1.2, 2.4);
 scene.add(fillLight);
 
-// Create 3D Fashion Doll
+// Create 3D Fashion Doll (turntable + fallback rig)
 const doll = createFashionDoll();
+doll.rig.visible = false; // Default sample is the built-in VRoid mannequin
 scene.add(doll.root);
 
 // 3D Falling Snow Particle System
@@ -352,22 +353,31 @@ function clearCustomModel() {
   customModelControls.hidden = true;
 }
 
-async function loadCustom3DFile(file) {
-  showToast('3D 모델을 불러오는 중...');
-  try {
+const DEFAULT_SAMPLE_URL = './assets/samples/mannequin_a.vrm';
+
+let cachedGLTFLoader = null;
+async function getGLTFLoader() {
+  if (!cachedGLTFLoader) {
     const { GLTFLoader } = await import('https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/loaders/GLTFLoader.js');
-    const url = URL.createObjectURL(file);
-    const loader = new GLTFLoader();
+    cachedGLTFLoader = new GLTFLoader();
+  }
+  return cachedGLTFLoader;
+}
+
+async function load3DModelFromUrl(url, label, { isDefault = false, revokeUrl = false } = {}) {
+  if (!isDefault) showToast('3D 모델을 불러오는 중...');
+  try {
+    const loader = await getGLTFLoader();
     loader.load(
       url,
       (gltf) => {
-        URL.revokeObjectURL(url);
+        if (revokeUrl) URL.revokeObjectURL(url);
         clearCustomModel();
-        customModel = createCustomModelController(gltf.scene, doll.materials);
+        const isVrm0 = Boolean(gltf.parser?.json?.extensions?.VRM);
+        customModel = createCustomModelController(gltf.scene, doll.materials, { isVrm0 });
         doll.rig.visible = false;
         doll.root.add(customModel.root);
 
-        // Apply current pose/hat/prop; keep clean GLB initially unless user picks an outfit
         customModel.setPose(state.pose);
         if (state.hat !== 'none') customModel.buildHat(state.hat);
         if (state.prop !== 'none') customModel.buildProp(state.prop);
@@ -377,20 +387,32 @@ async function loadCustom3DFile(file) {
         outfitFitRange.value = '1';
         outfitOffsetRange.value = '0';
         const info = customModel.info;
-        customModelInfo.textContent = `메시 ${info.meshCount}개 · 본 ${info.boneCount}개 · 의상 입히기/모자/소품/포즈 지원`;
+        customModelInfo.textContent = `${label} · 메시 ${info.meshCount}개 · 본 ${info.boneCount}개`;
         customModelControls.hidden = false;
-        customDialog.close();
-        showToast(`모델 적용 완료! 하단 '의상 · 원단'에서 옷을 입혀보세요.`);
+        if (!isDefault) {
+          customDialog.close();
+          showToast(`모델 적용 완료! 하단 '의상 · 원단'에서 코디해 보세요.`);
+        }
       },
       undefined,
       () => {
-        URL.revokeObjectURL(url);
-        showToast('모델을 불러올 수 없습니다. .vrm 또는 .glb 파일인지 확인해 주세요.');
+        if (revokeUrl) URL.revokeObjectURL(url);
+        if (isDefault) {
+          doll.rig.visible = true;
+        } else {
+          showToast('모델을 불러올 수 없습니다. .vrm 또는 .glb 파일인지 확인해 주세요.');
+        }
       }
     );
   } catch (_) {
-    showToast('3D 로더 초기화에 실패했습니다.');
+    if (isDefault) doll.rig.visible = true;
+    else showToast('3D 로더 초기화에 실패했습니다.');
   }
+}
+
+async function loadCustom3DFile(file) {
+  const url = URL.createObjectURL(file);
+  await load3DModelFromUrl(url, file.name, { isDefault: false, revokeUrl: true });
 }
 
 function loadCustomTextureFile(file) {
@@ -419,8 +441,7 @@ texFileInput.addEventListener('change', (e) => {
   e.target.value = '';
 });
 document.querySelector('#restoreSampleBtn').addEventListener('click', () => {
-  clearCustomModel();
-  showToast('기본 패션 마네킹으로 복귀했습니다.');
+  load3DModelFromUrl(DEFAULT_SAMPLE_URL, '기본 VRoid 샘플 마네킹', { isDefault: false });
 });
 document.querySelector('#clearTexBtn').addEventListener('click', () => {
   doll.clearCustomTexture(state.finish, state.fabricColor);
@@ -613,6 +634,7 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 updateLabels();
+load3DModelFromUrl(DEFAULT_SAMPLE_URL, '기본 VRoid 샘플 마네킹', { isDefault: true });
 
 let lastMs = performance.now();
 let elapsed = 0;
