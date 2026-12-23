@@ -1,0 +1,124 @@
+{
+  "images": [
+    {
+      "id": "bg_runway",
+      "out": "tools/raw/bg_runway.png",
+      "webp": "assets/backgrounds/bg_runway.webp",
+      "width": 1024,
+      "height": 576,
+      "steps": 6,
+      "cfg": 1.0,
+      "seed": 8101,
+      "prompt": "Glamorous Parisian haute couture fashion runway stage, polished reflective dark catwalk floor, soft warm golden and rose spotlights, dreamy blurred luxury audience bokeh in background, high fashion photography backdrop, empty stage no people",
+      "negative_prompt": "people, person, model, text, watermark, signature, logo, UI, blurry foreground, deformed"
+    },
+    {
+      "id": "bg_winter_cafe",
+      "out": "tools/raw/bg_winter_cafe.png",
+      "webp": "assets/backgrounds/bg_winter_cafe.webp",
+      "width": 1024,
+      "height": 576,
+      "steps": 6,
+      "cfg": 1.0,
+      "seed": 8102,
+      "prompt": "Cozy European winter boutique cafe interior with large arched window looking out at gently falling snow, warm glowing fairy lights, wooden floor, velvet armchairs, soft amber romantic bokeh, stylized 3D animated movie background, empty room no people",
+      "negative_prompt": "people, person, character, text, watermark, signature, logo, UI, dark horror"
+    },
+    {
+      "id": "bg_sakura",
+      "out": "tools/raw/bg_sakura.png",
+      "webp": "assets/backgrounds/bg_sakura.webp",
+      "width": 1024,
+      "height": 576,
+      "steps": 6,
+      "cfg": 1.0,
+      "seed": 8103,
+      "prompt": "Dreamy spring cherry blossom garden promenade, soft pink sakura petals floating in warm golden sunlight, pastel blue sky, stone garden pathway, romantic anime and Pixar style background art, serene open center space, no people",
+      "negative_prompt": "people, person, character, text, watermark, signature, logo, UI, cars, buildings clutter"
+    },
+    {
+      "id": "bg_hanok",
+      "out": "tools/raw/bg_hanok.png",
+      "webp": "assets/backgrounds/bg_hanok.webp",
+      "width": 1024,
+      "height": 576,
+      "steps": 6,
+      "cfg": 1.0,
+      "seed": 8104,
+      "prompt": "Cozy traditional Korean Hanok wooden courtyard pavilion with sliding changhoji paper doors, warm glowing paper lanterns, blooming plum blossoms outside in warm afternoon sunlight, polished wooden floor, stylized 3D animated film background, no people",
+      "negative_prompt": "people, person, character, text, watermark, signature, logo, UI, modern skyscrapers"
+    },
+    {
+      "id": "bg_ballroom",
+      "out": "tools/raw/bg_ballroom.png",
+      "webp": "assets/backgrounds/bg_ballroom.webp",
+      "width": 1024,
+      "height": 576,
+      "steps": 6,
+      "cfg": 1.0,
+      "seed": 8105,
+      "prompt": "Grand royal European palace ballroom interior, sparkling crystal chandelier, tall arched windows with silk drapes, polished marble floor reflecting warm golden candlelight, dreamy fairy tale atmosphere, stylized 3D background, empty hall no people",
+      "negative_prompt": "people, person, character, text, watermark, signature, logo, UI, dark horror"
+    },
+    {
+      "id": "bg_christmas",
+      "out": "tools/raw/bg_christmas.png",
+      "webp": "assets/backgrounds/bg_christmas.webp",
+      "width": 1024,
+      "height": 576,
+      "steps": 6,
+      "cfg": 1.0,
+      "seed": 8106,
+      "prompt": "Cozy Christmas holiday living room studio, tall decorated Christmas tree with warm golden ornaments and fairy lights, glowing stone fireplace, wrapped red and gold gift boxes, soft bokeh winter magic atmosphere, stylized 3D movie background, no people",
+      "negative_prompt": "people, person, santa, character, text, watermark, signature, logo, UI"
+    },
+    {
+      "id": "bg_beach_sunset",
+      "out": "tools/raw/bg_beach_sunset.png",
+      "webp": "assets/backgrounds/bg_beach_sunset.webp",
+      "width": 1024,
+      "height": 576,
+      "steps": 6,
+      "cfg": 1.0,
+      "seed": 8107,
+      "prompt": "Romantic Mediterranean seaside wooden terrace at golden hour sunset, calm sparkling pastel rose and gold ocean horizon, gentle sea breeze curtains, warm lantern glow, serene luxury fashion photoshoot backdrop, no people",
+      "negative_prompt": "people, person, character, text, watermark, signature, logo, UI, crowded beach"
+    },
+    {
+      "id": "bg_starry_rooftop",
+      "out": "tools/raw/bg_starry_rooftop.png",
+      "webp": "assets/backgrounds/bg_starry_rooftop.webp",
+      "width": 1024,
+      "height": 576,
+      "steps": 6,
+      "cfg": 1.0,
+      "seed": 8108,
+      "prompt": "Romantic twilight city rooftop terrace under a starry indigo night sky and crescent moon, warm glowing string fairy lights, soft distant city skyline bokeh, dreamy pastel violet and midnight blue palette, stylized 3D animated background, no people",
+      "negative_prompt": "people, person, character, text, watermark, signature, logo, UI"
+    },
+    {
+      "id": "bg_atelier",
+      "out": "tools/raw/bg_atelier.png",
+      "webp": "assets/backgrounds/bg_atelier.webp",
+      "width": 1024,
+      "height": 576,
+      "steps": 6,
+      "cfg": 1.0,
+      "seed": 8109,
+      "prompt": "Chic sunlit Parisian fashion designer atelier studio, pastel cream wall molding, ornate gilded full-length mirror, draped silk fabrics and soft velvet curtains, warm herringbone parquet floor, serene fashion studio photography backdrop, no people",
+      "negative_prompt": "people, person, mannequin, doll, text, watermark, signature, logo, UI"
+    },
+    {
+      "id": "bg_enchanted_forest",
+      "out": "tools/raw/bg_enchanted_forest.png",
+      "webp": "assets/backgrounds/bg_enchanted_forest.webp",
+      "width": 1024,
+      "height": 576,
+      "steps": 6,
+      "cfg": 1.0,
+      "seed": 8110,
+      "prompt": "Magical pastel enchanted fairy forest clearing at dusk, softly glowing golden fireflies, misty shafts of moonlight through ancient willow trees, blooming luminescent flowers, mossy forest floor, dreamy 3D fantasy movie background, no people",
+      "negative_prompt": "people, person, fairy, character, text, watermark, signature, logo, UI, scary dark"
+    }
+  ]
+}

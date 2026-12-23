@@ -11,8 +11,23 @@ import { createCustomModelController } from './customModel.js';
 import { createStudioSoundController, AMBIENT_CHANNELS } from './sound.js';
 
 const stageEl = document.querySelector('#stage');
+const stageBgLayer = document.querySelector('#stageBgLayer');
 const canvas = document.querySelector('#scene');
 const toastEl = document.querySelector('#toast');
+
+const BG_THEMES = [
+  { id: 'none', name: '기본 그라데이션', url: '' },
+  { id: 'bg_runway', name: '파리 패션 런웨이', url: './assets/backgrounds/bg_runway.webp' },
+  { id: 'bg_winter_cafe', name: '눈 내리는 유럽 카페', url: './assets/backgrounds/bg_winter_cafe.webp' },
+  { id: 'bg_sakura', name: '벚꽃 정원', url: './assets/backgrounds/bg_sakura.webp' },
+  { id: 'bg_hanok', name: '전통 한옥 마루', url: './assets/backgrounds/bg_hanok.webp' },
+  { id: 'bg_ballroom', name: '로열 샹들리에 홀', url: './assets/backgrounds/bg_ballroom.webp' },
+  { id: 'bg_christmas', name: '크리스마스 트리룸', url: './assets/backgrounds/bg_christmas.webp' },
+  { id: 'bg_beach_sunset', name: '노을빛 바다 테라스', url: './assets/backgrounds/bg_beach_sunset.webp' },
+  { id: 'bg_starry_rooftop', name: '별빛 야경 루프탑', url: './assets/backgrounds/bg_starry_rooftop.webp' },
+  { id: 'bg_atelier', name: '파리지앵 아틀리에', url: './assets/backgrounds/bg_atelier.webp' },
+  { id: 'bg_enchanted_forest', name: '신비로운 요정의 숲', url: './assets/backgrounds/bg_enchanted_forest.webp' },
+];
 
 const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -74,7 +89,8 @@ const state = {
   exp: 'smile',
   skin: '#f1d4c4',
   mood: 'winter',
-  snow: true,
+  bgTheme: 'none',
+  weather: 'snow',
   spin: false,
   slowMo: false,
   autoPose: false,
@@ -351,6 +367,7 @@ const outfitDialog = document.querySelector('#outfitDialog');
 const hairDialog = document.querySelector('#hairDialog');
 const poseDialog = document.querySelector('#poseDialog');
 const soundDialog = document.querySelector('#soundDialog');
+const bgDialog = document.querySelector('#bgDialog');
 const photoDialog = document.querySelector('#photoDialog');
 
 function wireDrawer(btnId, dlg) {
@@ -369,6 +386,54 @@ wireDrawer('#outfitDrawerBtn', outfitDialog);
 wireDrawer('#hairDrawerBtn', hairDialog);
 wireDrawer('#poseDrawerBtn', poseDialog);
 wireDrawer('#soundDrawerBtn', soundDialog);
+wireDrawer('#bgDrawerBtn', bgDialog);
+
+// ===== Background Theme Selector (10 generated themes + default gradient) =====
+const bgThemeList = document.querySelector('#bgThemeList');
+const loadedBgImages = new Map();
+
+function setBgTheme(themeId, { silent = false } = {}) {
+  const theme = BG_THEMES.find((t) => t.id === themeId) || BG_THEMES[0];
+  state.bgTheme = theme.id;
+  if (stageBgLayer) {
+    if (theme.url) {
+      stageBgLayer.style.backgroundImage = `url('${theme.url}')`;
+      stageBgLayer.classList.add('active');
+      if (!loadedBgImages.has(theme.id)) {
+        const img = new Image();
+        img.src = theme.url;
+        loadedBgImages.set(theme.id, img);
+      }
+    } else {
+      stageBgLayer.classList.remove('active');
+      stageBgLayer.style.backgroundImage = '';
+    }
+  }
+  if (bgThemeList) {
+    bgThemeList.querySelectorAll('button').forEach((b) => {
+      b.setAttribute('aria-pressed', String(b.dataset.bg === theme.id));
+    });
+  }
+  if (!silent) showToast(`🖼️ 배경 변경: ${theme.name}`);
+}
+
+if (bgThemeList) {
+  BG_THEMES.forEach((t) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'bg-thumb-btn';
+    b.dataset.bg = t.id;
+    b.setAttribute('aria-pressed', String(t.id === state.bgTheme));
+    if (t.url) {
+      b.style.backgroundImage = `url('${t.url}')`;
+    } else {
+      b.style.background = 'radial-gradient(ellipse at 50% 60%, #5c3a4c, #1d1420)';
+    }
+    b.innerHTML = `<span>${t.name}</span>`;
+    b.addEventListener('click', () => setBgTheme(t.id));
+    bgThemeList.appendChild(b);
+  });
+}
 
 // ===== Sound & Nature Ambient Mixer =====
 const bgmTrackLabel = document.querySelector('#bgmTrackLabel');
@@ -644,10 +709,45 @@ document.querySelector('#randomBtn').addEventListener('click', () => {
   showToast(`🎲 랜덤 코디: ${o.name} · ${p.name}`);
 });
 
-document.querySelector('#snowToggleBtn').addEventListener('click', (e) => {
-  state.snow = !state.snow;
-  snowPoints.visible = state.snow;
-  e.currentTarget.setAttribute('aria-pressed', String(state.snow));
+const WEATHER_MODES = [
+  { id: 'snow', label: '❄️ 눈', color: 0xffffff, size: 0.032, opacity: 0.82, key: 0xfff5ee, rim: 0xcce0ff, fill: 0xe6eeff },
+  { id: 'rain', label: '🌧️ 비', color: 0xaad4f5, size: 0.022, opacity: 0.68, key: 0xd0e2f2, rim: 0x88b4e6, fill: 0x8ea8c4 },
+  { id: 'sun', label: '☀️ 태양빛', color: 0xffe494, size: 0.044, opacity: 0.72, key: 0xfff0c8, rim: 0xffd27d, fill: 0xffe6b8 },
+  { id: 'moon', label: '🌙 달빛', color: 0xb8d4ff, size: 0.038, opacity: 0.78, key: 0xc2d8ff, rim: 0x7aa4ff, fill: 0x8ca6d9 },
+  { id: 'sunset', label: '🌅 노을', color: 0xff9e70, size: 0.046, opacity: 0.75, key: 0xffc494, rim: 0xff7b6b, fill: 0xffaa85 },
+  { id: 'petals', label: '🌸 벚꽃', color: 0xffb8d0, size: 0.045, opacity: 0.88, key: 0xfff0f4, rim: 0xffb0cc, fill: 0xffd6e6 },
+  { id: 'none', label: '✨ 효과끔', color: 0xffffff, size: 0.028, opacity: 0.0, key: 0xfff5ee, rim: 0xc2d8ff, fill: 0xffd8e4 },
+];
+
+const weatherToggleBtn = document.querySelector('#weatherToggleBtn');
+function setWeather(modeId, { silent = false } = {}) {
+  const mode = WEATHER_MODES.find((m) => m.id === modeId) || WEATHER_MODES[0];
+  state.weather = mode.id;
+  snowPoints.visible = mode.id !== 'none';
+  snowMat.color.setHex(mode.color);
+  snowMat.size = mode.size;
+  snowMat.opacity = mode.opacity;
+  keyLight.color.setHex(mode.key);
+  rimLight.color.setHex(mode.rim);
+  fillLight.color.setHex(mode.fill);
+
+  if (weatherToggleBtn) {
+    weatherToggleBtn.textContent = mode.label;
+    weatherToggleBtn.setAttribute('aria-pressed', String(mode.id !== 'none'));
+  }
+  document.querySelectorAll('#weatherList button').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.weather === mode.id));
+  });
+  if (!silent) showToast(`날씨·빛 효과: ${mode.label}`);
+}
+
+weatherToggleBtn?.addEventListener('click', () => {
+  const idx = WEATHER_MODES.findIndex((m) => m.id === state.weather);
+  const next = WEATHER_MODES[(idx + 1) % WEATHER_MODES.length];
+  setWeather(next.id);
+});
+document.querySelectorAll('#weatherList button').forEach((b) => {
+  b.addEventListener('click', () => setWeather(b.dataset.weather));
 });
 document.querySelector('#spinToggleBtn').addEventListener('click', (e) => {
   state.spin = !state.spin;
@@ -700,6 +800,15 @@ document.querySelector('#downloadPngBtn').addEventListener('click', () => {
   const bg = ctx.createRadialGradient(w * 0.5, h * 0.6, 0, w * 0.5, h * 0.6, Math.hypot(w, h) * 0.65);
   bg.addColorStop(0, '#5c3a4c'); bg.addColorStop(1, '#18111c');
   ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+  const bgImg = loadedBgImages.get(state.bgTheme);
+  if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+    const imgAsp = bgImg.naturalWidth / bgImg.naturalHeight;
+    const dstAspBg = w / h;
+    let bw = w, bh = h;
+    if (imgAsp > dstAspBg) { bh = h; bw = h * imgAsp; } else { bw = w; bh = w / imgAsp; }
+    ctx.drawImage(bgImg, (w - bw) * 0.5, (h - bh) * 0.5, bw, bh);
+  }
 
   const srcAsp = canvas.width / canvas.height;
   const dstAsp = w / h;
@@ -810,12 +919,34 @@ function animate(ms) {
   doll.update(dt, elapsed, true);
   if (customModel) customModel.update(dt, elapsed);
 
-  if (state.snow) {
+  if (state.weather !== 'none') {
     const pos = snowGeo.attributes.position;
     for (let i = 0; i < snowCount; i++) {
-      let y = pos.getY(i) - dt * 0.32;
-      let x = pos.getX(i) + Math.sin(elapsed + i) * dt * 0.06;
-      if (y < 0) y = 3.0;
+      let x = pos.getX(i);
+      let y = pos.getY(i);
+      if (state.weather === 'rain') {
+        y -= dt * 2.4;
+        x -= dt * 0.28;
+        if (y < 0) { y = 3.0; x = (Math.random() - 0.5) * 4.2; }
+      } else if (state.weather === 'sun' || state.weather === 'sunset') {
+        y += dt * 0.14;
+        x += Math.sin(elapsed * 0.8 + i) * dt * 0.05;
+        if (y > 3.0) y = 0.05;
+      } else if (state.weather === 'moon') {
+        y += Math.sin(elapsed * 0.7 + i * 0.5) * dt * 0.08;
+        x += Math.cos(elapsed * 0.6 + i) * dt * 0.06;
+        if (y < 0.1) y = 2.8;
+        if (y > 3.0) y = 0.2;
+      } else if (state.weather === 'petals') {
+        y -= dt * 0.42;
+        x += Math.sin(elapsed * 1.6 + i) * dt * 0.22;
+        if (y < 0) { y = 3.0; x = (Math.random() - 0.5) * 4.2; }
+      } else {
+        // snow
+        y -= dt * 0.32;
+        x += Math.sin(elapsed + i) * dt * 0.06;
+        if (y < 0) y = 3.0;
+      }
       pos.setXY(i, x, y);
     }
     pos.needsUpdate = true;

@@ -26,6 +26,7 @@
 <body>
   <main>
     <section id="stage" class="stage" data-mood="winter" aria-label="DOLL STUDIO 3D 전신 인형놀이 스튜디오">
+      <div id="stageBgLayer" class="stage-bg-layer" aria-hidden="true"></div>
       <canvas id="scene" tabindex="0" aria-label="드래그하여 360도 회전, 휠로 확대/축소할 수 있습니다."></canvas>
 
       <header class="topbar">
@@ -46,6 +47,7 @@
             <button type="button" data-cam="back" aria-pressed="false">뒷면</button>
             <button type="button" data-cam="top" aria-pressed="false">하이앵글</button>
           </div>
+          <button id="bgDrawerBtn" class="pill-btn" type="button" aria-expanded="false">🖼️ 배경 테마</button>
           <button id="soundDrawerBtn" class="pill-btn" type="button" aria-expanded="false">🎵 음악·자연음</button>
           <button id="customAssetBtn" class="pill-btn" type="button">📂 내 모델·원단</button>
           <button id="randomBtn" class="pill-btn" type="button">🎲 랜덤 코디</button>
@@ -73,7 +75,7 @@
           <button id="randomPoseBtn" class="action-btn" type="button">🎲 랜덤포즈</button>
           <button id="autoPoseBtn" class="action-btn" type="button" aria-pressed="false">🎬 연속포즈</button>
           <button id="spinToggleBtn" class="action-btn" type="button" aria-pressed="false">🔄 360°회전</button>
-          <button id="snowToggleBtn" class="action-btn" type="button" aria-pressed="true">❄️ 눈</button>
+          <button id="weatherToggleBtn" class="action-btn" type="button" aria-pressed="true">❄️ 눈</button>
           <button id="slowMoBtn" class="action-btn" type="button" aria-pressed="false">0.25×</button>
           <button id="resetViewBtn" class="action-btn" type="button">초기화</button>
         </div>
@@ -280,6 +282,29 @@
           <div class="btn-row" style="margin-top:10px">
             <button id="ambientStopAllBtn" class="outline-btn" type="button">자연의 소리 모두 끄기</button>
           </div>
+        </section>
+      </dialog>
+
+      <!-- Drawer 5: 스튜디오 배경 테마 (10종) & 날씨·대기 효과 -->
+      <dialog id="bgDialog" class="drawer" aria-labelledby="bgTitle">
+        <form method="dialog"><button class="close-x" aria-label="닫기">✕</button></form>
+        <h2 id="bgTitle">스튜디오 배경 &amp; 날씨·빛 효과</h2>
+        <p class="lead">로컬 생성된 10가지 테마 배경과 눈·비·태양·달빛·노을·벚꽃 3D 대기 효과를 자유롭게 조합해 보세요.</p>
+        <section class="grp">
+          <h3>날씨 · 빛 효과 (6종)</h3>
+          <div id="weatherList" class="grid-3">
+            <button type="button" data-weather="snow" aria-pressed="true">❄️ 눈</button>
+            <button type="button" data-weather="rain" aria-pressed="false">🌧️ 비</button>
+            <button type="button" data-weather="sun" aria-pressed="false">☀️ 태양빛</button>
+            <button type="button" data-weather="moon" aria-pressed="false">🌙 달빛</button>
+            <button type="button" data-weather="sunset" aria-pressed="false">🌅 노을</button>
+            <button type="button" data-weather="petals" aria-pressed="false">🌸 벚꽃</button>
+            <button type="button" data-weather="none" aria-pressed="false">효과 끄기</button>
+          </div>
+        </section>
+        <section class="grp">
+          <h3>배경 테마 (10종)</h3>
+          <div id="bgThemeList" class="bg-thumb-grid"></div>
         </section>
       </dialog>
 
