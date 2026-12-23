@@ -8,6 +8,7 @@ import {
   POSES,
 } from './doll.js';
 import { createCustomModelController } from './customModel.js';
+import { createStudioSoundController, AMBIENT_CHANNELS } from './sound.js';
 
 const stageEl = document.querySelector('#stage');
 const canvas = document.querySelector('#scene');
@@ -76,13 +77,14 @@ const state = {
   snow: true,
   spin: false,
   slowMo: false,
+  autoPose: false,
   ratio: 'raw',
   yaw: 0,
   targetYaw: 0,
-  camY: 1.12,
-  targetCamY: 1.12,
-  camZ: 3.45,
-  targetCamZ: 3.45,
+  pitch: 0.08,
+  targetPitch: 0.08,
+  camDist: 3.45,
+  targetCamDist: 3.45,
   lookY: 0.98,
   targetLookY: 0.98,
 };
@@ -199,6 +201,52 @@ SKIN_TONES.forEach((s) => {
   skinList.appendChild(b);
 });
 
+function selectPose(poseId, { silent = false } = {}) {
+  const p = POSES.find((x) => x.id === poseId) || POSES[0];
+  state.pose = p.id;
+  doll.setPose(p.id);
+  if (customModel) customModel.setPose(p.id);
+  poseList.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.pose === p.id)));
+  updateLabels();
+  if (!silent) showToast(`포즈 변경: ${p.name}`);
+}
+
+function pickRandomPose() {
+  const candidates = POSES.filter((p) => p.id !== state.pose);
+  const next = candidates[Math.floor(Math.random() * candidates.length)] || POSES[0];
+  selectPose(next.id);
+}
+
+let autoPoseTimer = null;
+function setAutoPose(enabled) {
+  state.autoPose = enabled;
+  const dockBtn = document.querySelector('#autoPoseBtn');
+  const drawerBtn = document.querySelector('#drawerAutoPoseBtn');
+  if (dockBtn) {
+    dockBtn.setAttribute('aria-pressed', String(enabled));
+    dockBtn.textContent = enabled ? '⏹ 연속중' : '🎬 연속포즈';
+  }
+  if (drawerBtn) {
+    drawerBtn.setAttribute('aria-pressed', String(enabled));
+    drawerBtn.textContent = enabled ? '⏹ 연속 포즈 멈추기' : '🎬 연속 포즈 시작';
+  }
+  if (autoPoseTimer) {
+    clearInterval(autoPoseTimer);
+    autoPoseTimer = null;
+  }
+  if (enabled) {
+    pickRandomPose();
+    autoPoseTimer = setInterval(() => {
+      const idx = POSES.findIndex((p) => p.id === state.pose);
+      const next = POSES[(idx + 1) % POSES.length];
+      selectPose(next.id, { silent: true });
+    }, 3400);
+    showToast('🎬 연속 포즈 쇼케이스 시작! (3.4초마다 자동 전환)');
+  } else {
+    showToast('연속 포즈를 멈췄습니다.');
+  }
+}
+
 const poseList = document.querySelector('#poseList');
 POSES.forEach((p) => {
   const b = document.createElement('button');
@@ -207,11 +255,8 @@ POSES.forEach((p) => {
   b.textContent = p.name;
   b.setAttribute('aria-pressed', String(p.id === state.pose));
   b.addEventListener('click', () => {
-    state.pose = p.id;
-    doll.setPose(p.id);
-    if (customModel) customModel.setPose(p.id);
-    poseList.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    updateLabels();
+    if (state.autoPose) setAutoPose(false);
+    selectPose(p.id, { silent: true });
   });
   poseList.appendChild(b);
 });
@@ -305,6 +350,7 @@ document.querySelectorAll('#moodList button').forEach((b) => {
 const outfitDialog = document.querySelector('#outfitDialog');
 const hairDialog = document.querySelector('#hairDialog');
 const poseDialog = document.querySelector('#poseDialog');
+const soundDialog = document.querySelector('#soundDialog');
 const photoDialog = document.querySelector('#photoDialog');
 
 function wireDrawer(btnId, dlg) {
@@ -322,6 +368,66 @@ function wireDrawer(btnId, dlg) {
 wireDrawer('#outfitDrawerBtn', outfitDialog);
 wireDrawer('#hairDrawerBtn', hairDialog);
 wireDrawer('#poseDrawerBtn', poseDialog);
+wireDrawer('#soundDrawerBtn', soundDialog);
+
+// ===== Sound & Nature Ambient Mixer =====
+const bgmTrackLabel = document.querySelector('#bgmTrackLabel');
+const bgmToggleBtn = document.querySelector('#bgmToggleBtn');
+const bgmNextBtn = document.querySelector('#bgmNextBtn');
+const bgmVolRange = document.querySelector('#bgmVolRange');
+const ambientMixerList = document.querySelector('#ambientMixerList');
+const soundDrawerBtn = document.querySelector('#soundDrawerBtn');
+
+const soundCtrl = createStudioSoundController((s) => {
+  if (bgmTrackLabel) bgmTrackLabel.textContent = `♪ ${s.currentTrack.title}`;
+  if (bgmToggleBtn) bgmToggleBtn.textContent = s.bgmEnabled ? '⏸ 음악 끄기' : '▶ 음악 켜기';
+  if (soundDrawerBtn) {
+    const badge = (s.bgmEnabled ? 1 : 0) + s.activeAmbientCount;
+    soundDrawerBtn.textContent = badge > 0 ? `🎵 사운드 ON (${badge})` : '🎵 음악·자연음';
+  }
+});
+
+if (bgmToggleBtn) bgmToggleBtn.addEventListener('click', () => soundCtrl.toggleBgm());
+if (bgmNextBtn) bgmNextBtn.addEventListener('click', () => soundCtrl.nextTrack());
+if (bgmVolRange) bgmVolRange.addEventListener('input', () => soundCtrl.setBgmVolume(Number(bgmVolRange.value) / 100));
+
+const ambientInputs = {};
+if (ambientMixerList) {
+  AMBIENT_CHANNELS.forEach((ch) => {
+    const label = document.createElement('label');
+    const span = document.createElement('span');
+    span.textContent = `${ch.emoji} ${ch.label}`;
+    const input = document.createElement('input');
+    input.type = 'range';
+    input.min = '0';
+    input.max = '100';
+    input.value = '0';
+    input.addEventListener('input', () => {
+      soundCtrl.setAmbientLevel(ch.id, Number(input.value) / 100);
+    });
+    ambientInputs[ch.id] = input;
+    label.appendChild(span);
+    label.appendChild(input);
+    ambientMixerList.appendChild(label);
+  });
+}
+
+document.querySelector('#ambientStopAllBtn')?.addEventListener('click', () => {
+  soundCtrl.stopAllAmbient();
+  Object.values(ambientInputs).forEach((inp) => { inp.value = '0'; });
+  showToast('자연의 소리를 모두 껐습니다.');
+});
+
+document.querySelector('#randomPoseBtn')?.addEventListener('click', () => {
+  if (state.autoPose) setAutoPose(false);
+  pickRandomPose();
+});
+document.querySelector('#drawerRandomPoseBtn')?.addEventListener('click', () => {
+  if (state.autoPose) setAutoPose(false);
+  pickRandomPose();
+});
+document.querySelector('#autoPoseBtn')?.addEventListener('click', () => setAutoPose(!state.autoPose));
+document.querySelector('#drawerAutoPoseBtn')?.addEventListener('click', () => setAutoPose(!state.autoPose));
 
 document.querySelector('#photoBtn').addEventListener('click', () => photoDialog.showModal());
 photoDialog.addEventListener('click', (e) => { if (e.target === photoDialog) photoDialog.close(); });
@@ -554,22 +660,23 @@ document.querySelector('#slowMoBtn').addEventListener('click', (e) => {
 });
 document.querySelector('#resetViewBtn').addEventListener('click', () => {
   state.targetYaw = 0;
-  state.targetCamY = 1.12;
-  state.targetCamZ = 3.45;
+  state.targetPitch = 0.08;
+  state.targetCamDist = 3.45;
   state.targetLookY = 0.98;
-  showToast('시점이 초기화되었습니다.');
+  showToast('360° 시점이 초기화되었습니다.');
 });
 
-// Camera presets
+// Camera presets (full 360° spherical orbit)
 document.querySelectorAll('#camBar button').forEach((b) => {
   b.addEventListener('click', () => {
     const cam = b.dataset.cam;
     document.querySelectorAll('#camBar button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    if (cam === 'full') { state.targetYaw = 0; state.targetCamY = 1.12; state.targetCamZ = 3.45; state.targetLookY = 0.98; }
-    else if (cam === 'upper') { state.targetYaw = 0; state.targetCamY = 1.48; state.targetCamZ = 2.05; state.targetLookY = 1.38; }
-    else if (cam === 'face') { state.targetYaw = 0; state.targetCamY = 1.72; state.targetCamZ = 1.15; state.targetLookY = 1.68; }
-    else if (cam === 'side') { state.targetYaw = Math.PI * 0.5; state.targetCamY = 1.12; state.targetCamZ = 3.45; state.targetLookY = 0.98; }
-    else if (cam === 'back') { state.targetYaw = Math.PI; state.targetCamY = 1.12; state.targetCamZ = 3.45; state.targetLookY = 0.98; }
+    if (cam === 'full') { state.targetYaw = 0; state.targetPitch = 0.06; state.targetCamDist = 3.45; state.targetLookY = 0.98; }
+    else if (cam === 'upper') { state.targetYaw = 0; state.targetPitch = 0.05; state.targetCamDist = 2.05; state.targetLookY = 1.38; }
+    else if (cam === 'face') { state.targetYaw = 0; state.targetPitch = 0.04; state.targetCamDist = 1.15; state.targetLookY = 1.66; }
+    else if (cam === 'side') { state.targetYaw = Math.PI * 0.5; state.targetPitch = 0.06; state.targetCamDist = 3.45; state.targetLookY = 0.98; }
+    else if (cam === 'back') { state.targetYaw = Math.PI; state.targetPitch = 0.06; state.targetCamDist = 3.45; state.targetLookY = 0.98; }
+    else if (cam === 'top') { state.targetYaw = 0.35; state.targetPitch = 0.72; state.targetCamDist = 3.2; state.targetLookY = 1.02; }
   });
 });
 
@@ -618,26 +725,58 @@ document.querySelector('#copyLinkBtn').addEventListener('click', async () => {
   showToast('코디 링크가 복사되었습니다!');
 });
 
-// Drag orbit & wheel zoom
+// Full 360° spherical orbit (horizontal + vertical drag) & smooth wheel/pinch zoom
 let dragging = false;
 let prevX = 0;
+let prevY = 0;
+const activePointers = new Map();
+let prevPinchDist = 0;
+
 canvas.addEventListener('pointerdown', (e) => {
+  activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   dragging = true;
   prevX = e.clientX;
+  prevY = e.clientY;
   canvas.classList.add('grabbing');
   canvas.setPointerCapture(e.pointerId);
 });
+
 canvas.addEventListener('pointermove', (e) => {
-  if (!dragging) return;
-  state.targetYaw += (e.clientX - prevX) * 0.01;
-  prevX = e.clientX;
-});
-canvas.addEventListener('pointerup', () => { dragging = false; canvas.classList.remove('grabbing'); });
-canvas.addEventListener('wheel', (e) => {
-  if (e.ctrlKey || e.metaKey) {
-    e.preventDefault();
-    state.targetCamZ = THREE.MathUtils.clamp(state.targetCamZ + e.deltaY * 0.004, 1.0, 5.2);
+  if (!activePointers.has(e.pointerId)) return;
+  activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+  if (activePointers.size === 2) {
+    const [p1, p2] = Array.from(activePointers.values());
+    const dist = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+    if (prevPinchDist > 0) {
+      const delta = (prevPinchDist - dist) * 0.008;
+      state.targetCamDist = THREE.MathUtils.clamp(state.targetCamDist + delta, 1.0, 5.4);
+    }
+    prevPinchDist = dist;
+    return;
   }
+
+  if (!dragging) return;
+  state.targetYaw -= (e.clientX - prevX) * 0.01;
+  state.targetPitch = THREE.MathUtils.clamp(state.targetPitch + (e.clientY - prevY) * 0.0075, -0.42, 0.98);
+  prevX = e.clientX;
+  prevY = e.clientY;
+});
+
+function endPointer(e) {
+  activePointers.delete(e.pointerId);
+  if (activePointers.size < 2) prevPinchDist = 0;
+  if (activePointers.size === 0) {
+    dragging = false;
+    canvas.classList.remove('grabbing');
+  }
+}
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', endPointer);
+
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  state.targetCamDist = THREE.MathUtils.clamp(state.targetCamDist + e.deltaY * 0.0032, 1.0, 5.4);
 }, { passive: false });
 
 function resize() {
@@ -663,11 +802,11 @@ function animate(ms) {
 
   if (state.spin && !dragging) state.targetYaw += dt * 0.65;
   state.yaw += (state.targetYaw - state.yaw) * Math.min(1, rawDt * 10);
-  state.camY += (state.targetCamY - state.camY) * Math.min(1, rawDt * 8);
-  state.camZ += (state.targetCamZ - state.camZ) * Math.min(1, rawDt * 8);
+  state.pitch += (state.targetPitch - state.pitch) * Math.min(1, rawDt * 10);
+  state.camDist += (state.targetCamDist - state.camDist) * Math.min(1, rawDt * 8);
   state.lookY += (state.targetLookY - state.lookY) * Math.min(1, rawDt * 8);
 
-  doll.root.rotation.y = state.yaw;
+  doll.root.rotation.y = 0;
   doll.update(dt, elapsed, true);
   if (customModel) customModel.update(dt, elapsed);
 
@@ -682,7 +821,12 @@ function animate(ms) {
     pos.needsUpdate = true;
   }
 
-  camera.position.set(0, state.camY, state.camZ);
+  // Spherical 360° camera orbit around (0, lookY, 0)
+  const cosP = Math.cos(state.pitch);
+  const camX = Math.sin(state.yaw) * cosP * state.camDist;
+  const camY = Math.max(0.18, state.lookY + Math.sin(state.pitch) * state.camDist);
+  const camZ = Math.cos(state.yaw) * cosP * state.camDist;
+  camera.position.set(camX, camY, camZ);
   camera.lookAt(0, state.lookY, 0);
   renderer.render(scene, camera);
 }

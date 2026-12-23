@@ -48,6 +48,12 @@ export const POSES = [
   { id: 'heart', name: '하트 포즈' },
   { id: 'ballet', name: '발레 턴' },
   { id: 'walk', name: '윈터 워킹' },
+  { id: 'peace', name: '브이 인사' },
+  { id: 'cheer', name: '만세 환호' },
+  { id: 'shy', name: '수줍은 포즈' },
+  { id: 'hero', name: '당당한 허리손' },
+  { id: 'dance', name: '리듬 댄스' },
+  { id: 'curtsy', name: '우아한 인사' },
 ];
 
 function makeLathe(pts, segs = 36) {

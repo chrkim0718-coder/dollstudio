@@ -494,6 +494,25 @@ export function createCustomModelController(gltfScene, sharedMats, opts = {}) {
       targetPosY = Math.abs(Math.sin(elapsed * 3.4)) * 0.018;
       targetRotZ = Math.sin(elapsed * 3.4) * 0.022;
       targetRotY = Math.cos(elapsed * 3.4) * 0.05;
+    } else if (activePose === 'peace') {
+      targetRotY = 0.14;
+      targetRotZ = -0.025;
+    } else if (activePose === 'cheer') {
+      targetPosY = Math.abs(Math.sin(elapsed * 4.2)) * 0.028;
+      targetRotZ = Math.sin(elapsed * 4.2) * 0.03;
+    } else if (activePose === 'shy') {
+      targetRotY = -0.10;
+      targetRotX = 0.03;
+    } else if (activePose === 'hero') {
+      targetRotX = -0.025;
+      targetPosY = breath + 0.006;
+    } else if (activePose === 'dance') {
+      targetPosY = Math.abs(Math.sin(elapsed * 3.8)) * 0.024;
+      targetRotY = Math.sin(elapsed * 1.9) * 0.22;
+      targetRotZ = Math.sin(elapsed * 3.8) * 0.04;
+    } else if (activePose === 'curtsy') {
+      targetPosY = -0.045;
+      targetRotX = 0.08;
     }
 
     motionGroup.position.y = THREE.MathUtils.lerp(motionGroup.position.y, targetPosY, k);
@@ -549,6 +568,65 @@ export function createCustomModelController(gltfScene, sharedMats, opts = {}) {
       rKneeX = Math.max(0, w * 0.24);
       lArmX = -w * 0.16;
       rArmX = w * 0.16;
+    } else if (activePose === 'peace') {
+      headZ = -0.11;
+      headY = 0.10;
+      rArmZ = isVrm0 ? -0.35 : 1.15;
+      rForeZ = isVrm0 ? 1.55 : 0;
+      rForeY = isVrm0 ? 0.35 : 0;
+      lArmZ = isVrm0 ? 0.88 : -0.25;
+      lForeZ = isVrm0 ? 0.72 : 0;
+      rLegX = -0.08;
+      rKneeX = 0.14;
+    } else if (activePose === 'cheer') {
+      const c = Math.sin(elapsed * 4.5) * 0.14;
+      lArmZ = (isVrm0 ? -0.95 : -1.95) + c;
+      rArmZ = (isVrm0 ? 0.95 : 1.95) - c;
+      lForeZ = isVrm0 ? -0.22 : 0;
+      rForeZ = isVrm0 ? 0.22 : 0;
+      headZ = Math.sin(elapsed * 4.5) * 0.06;
+    } else if (activePose === 'shy') {
+      headZ = 0.12;
+      headY = -0.10;
+      lArmZ = isVrm0 ? 0.95 : -0.2;
+      lArmX = -0.32;
+      lForeY = isVrm0 ? -0.85 : 0;
+      rArmZ = isVrm0 ? -0.95 : 0.2;
+      rArmX = -0.32;
+      rForeY = isVrm0 ? 0.85 : 0;
+      lLegX = -0.06;
+      lKneeX = 0.12;
+    } else if (activePose === 'hero') {
+      spineY = 0.08;
+      headY = -0.08;
+      lArmZ = isVrm0 ? 0.62 : -0.55;
+      lForeZ = isVrm0 ? 1.15 : 0;
+      lForeY = isVrm0 ? -0.45 : 0;
+      rArmZ = isVrm0 ? -0.62 : 0.55;
+      rForeZ = isVrm0 ? -1.15 : 0;
+      rForeY = isVrm0 ? 0.45 : 0;
+    } else if (activePose === 'dance') {
+      const d = Math.sin(elapsed * 3.8);
+      spineY = d * 0.18;
+      headZ = -d * 0.08;
+      lArmZ = (isVrm0 ? 0.25 : -0.9) + d * 0.55;
+      lForeZ = isVrm0 ? -0.55 : 0;
+      rArmZ = (isVrm0 ? -0.25 : 0.9) + d * 0.55;
+      rForeZ = isVrm0 ? 0.55 : 0;
+      lLegX = d * 0.14;
+      lKneeX = Math.max(0, -d * 0.26);
+      rLegX = -d * 0.14;
+      rKneeX = Math.max(0, d * 0.26);
+    } else if (activePose === 'curtsy') {
+      headZ = 0.06;
+      lArmZ = isVrm0 ? 0.65 : -0.55;
+      lArmX = -0.18;
+      rArmZ = isVrm0 ? -0.65 : 0.55;
+      rArmX = -0.18;
+      lLegX = -0.24;
+      lKneeX = 0.36;
+      rLegX = 0.16;
+      rKneeX = 0.24;
     }
 
     lerpBone('head', 0, headY, headZ, k);

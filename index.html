@@ -44,7 +44,9 @@
             <button type="button" data-cam="face" aria-pressed="false">얼굴</button>
             <button type="button" data-cam="side" aria-pressed="false">측면</button>
             <button type="button" data-cam="back" aria-pressed="false">뒷면</button>
+            <button type="button" data-cam="top" aria-pressed="false">하이앵글</button>
           </div>
+          <button id="soundDrawerBtn" class="pill-btn" type="button" aria-expanded="false">🎵 음악·자연음</button>
           <button id="customAssetBtn" class="pill-btn" type="button">📂 내 모델·원단</button>
           <button id="randomBtn" class="pill-btn" type="button">🎲 랜덤 코디</button>
           <button id="photoBtn" class="pill-btn accent" type="button">📸 포토카드</button>
@@ -68,8 +70,10 @@
         </div>
 
         <div class="dock-right">
-          <button id="snowToggleBtn" class="action-btn" type="button" aria-pressed="true">❄️ 눈 내리기</button>
-          <button id="spinToggleBtn" class="action-btn" type="button" aria-pressed="false">🔄 회전</button>
+          <button id="randomPoseBtn" class="action-btn" type="button">🎲 랜덤포즈</button>
+          <button id="autoPoseBtn" class="action-btn" type="button" aria-pressed="false">🎬 연속포즈</button>
+          <button id="spinToggleBtn" class="action-btn" type="button" aria-pressed="false">🔄 360°회전</button>
+          <button id="snowToggleBtn" class="action-btn" type="button" aria-pressed="true">❄️ 눈</button>
           <button id="slowMoBtn" class="action-btn" type="button" aria-pressed="false">0.25×</button>
           <button id="resetViewBtn" class="action-btn" type="button">초기화</button>
         </div>
@@ -218,7 +222,11 @@
         <h2 id="poseTitle">포즈 · 표정 · 스튜디오 조명</h2>
 
         <section class="grp">
-          <h3>전신 포즈 (6종)</h3>
+          <h3>전신 포즈 (12종)</h3>
+          <div class="btn-row" style="margin-bottom:10px">
+            <button id="drawerRandomPoseBtn" class="outline-btn" type="button">🎲 랜덤 포즈 취하기</button>
+            <button id="drawerAutoPoseBtn" class="outline-btn" type="button" aria-pressed="false">🎬 연속 포즈 시작</button>
+          </div>
           <div class="grid-3" id="poseList"></div>
         </section>
 
@@ -244,6 +252,33 @@
             <button type="button" data-mood="slate" aria-pressed="false">스튜디오</button>
             <button type="button" data-mood="golden" aria-pressed="false">골든 아워</button>
             <button type="button" data-mood="noir" aria-pressed="false">미드나잇</button>
+          </div>
+        </section>
+      </dialog>
+
+      <!-- Drawer 4: 음악 · 자연의 소리 믹서 -->
+      <dialog id="soundDialog" class="drawer" aria-labelledby="soundTitle">
+        <form method="dialog"><button class="close-x" aria-label="닫기">✕</button></form>
+        <h2 id="soundTitle">배경음악 · 자연의 소리 믹서</h2>
+        <p class="lead">로컬 생성된 잔잔한 배경음악과 모닥불·싱잉볼·빗소리 등 자연의 소리를 자유롭게 겹쳐 들을 수 있습니다.</p>
+
+        <section class="grp">
+          <h3>배경음악 (BGM)</h3>
+          <div class="spec-pill" id="bgmTrackLabel" style="margin-bottom:8px;font-size:12px">♪ 고요한 서재 (가야금·피아노)</div>
+          <div class="btn-row">
+            <button id="bgmToggleBtn" class="primary-btn" type="button">▶ 음악 켜기</button>
+            <button id="bgmNextBtn" class="outline-btn" type="button">⏭ 다음 곡</button>
+          </div>
+          <div class="custom-sliders" style="margin-top:8px">
+            <label><span>음악 볼륨</span><input id="bgmVolRange" type="range" min="0" max="100" value="36"></label>
+          </div>
+        </section>
+
+        <section class="grp">
+          <h3>자연의 소리 · ASMR (동시 믹스 가능)</h3>
+          <div id="ambientMixerList" class="custom-sliders"></div>
+          <div class="btn-row" style="margin-top:10px">
+            <button id="ambientStopAllBtn" class="outline-btn" type="button">자연의 소리 모두 끄기</button>
           </div>
         </section>
       </dialog>
