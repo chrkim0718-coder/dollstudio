@@ -54,6 +54,10 @@ export const POSES = [
   { id: 'hero', name: '당당한 허리손' },
   { id: 'dance', name: '리듬 댄스' },
   { id: 'curtsy', name: '우아한 인사' },
+  { id: 'jump', name: '점프 브이' },
+  { id: 'flamingo', name: '한발 서기' },
+  { id: 'sit', name: '살짝 앉기' },
+  { id: 'kick', name: '하이 킥' },
 ];
 
 function makeLathe(pts, segs = 36) {
@@ -1292,46 +1296,105 @@ export function createFashionDoll() {
     let torsoZ = 0;
     let shLZ = -0.34, shLX = 0.03, elLX = -0.10;
     let shRZ = 0.34, shRX = 0.03, elRX = -0.10;
-    let hipLX = 0, kneeLX = 0, hipRX = 0, kneeRX = 0;
+    let hipLX = 0, hipLZ = 0, kneeLX = 0, hipRX = 0, hipRZ = 0, kneeRX = 0;
+    let pelvisOffsetY = 0;
 
     if (activePose === 'wave') {
       headZ = 0.10;
       shRZ = 2.25 + Math.sin(elapsed * 5.0) * 0.20;
       elRX = -0.45;
       shLZ = -0.26;
+      hipRX = -0.14;
+      kneeRX = 0.34;
     } else if (activePose === 'model') {
       torsoY = -0.16;
       torsoZ = 0.05;
       headY = 0.14;
       shLZ = -0.58;
       elLX = -1.10;
-      hipRX = -0.14;
-      kneeRX = 0.20;
+      hipRX = -0.28;
+      hipRZ = -0.10;
+      kneeRX = 0.48;
     } else if (activePose === 'heart') {
       shLZ = -1.85;
       elLX = -1.42;
       shRZ = 1.85;
       elRX = -1.42;
       headZ = -0.06;
+      hipRX = -0.16;
+      kneeRX = 0.42;
     } else if (activePose === 'ballet') {
       torsoY = Math.sin(elapsed * 1.2) * 0.22;
       shLZ = -2.15;
       elLX = -0.42;
       shRZ = 1.12;
-      hipRX = -0.20;
-      kneeRX = 0.38;
+      hipRX = -0.78;
+      hipRZ = 0.26;
+      kneeRX = 1.20;
     } else if (activePose === 'walk') {
       const w = Math.sin(elapsed * 3.4);
-      hipLX = w * 0.22;
-      kneeLX = Math.max(0, -w * 0.28);
-      hipRX = -w * 0.22;
-      kneeRX = Math.max(0, w * 0.28);
+      hipLX = w * 0.28;
+      kneeLX = Math.max(0, -w * 0.42);
+      hipRX = -w * 0.28;
+      kneeRX = Math.max(0, w * 0.42);
       shLX = -w * 0.20;
       shRX = w * 0.20;
+    } else if (activePose === 'peace') {
+      headZ = -0.10;
+      shRZ = 1.95;
+      elRX = -0.85;
+      hipRX = -0.35;
+      hipRZ = 0.10;
+      kneeRX = 0.72;
+    } else if (activePose === 'curtsy') {
+      pelvisOffsetY = -0.09;
+      hipLX = -0.42;
+      kneeLX = 0.72;
+      hipRX = 0.22;
+      kneeRX = 0.50;
+    } else if (activePose === 'jump') {
+      pelvisOffsetY = 0.14 + Math.abs(Math.sin(elapsed * 3.2)) * 0.05;
+      shLZ = -2.35;
+      shRZ = 2.35;
+      hipLX = -0.25;
+      kneeLX = 1.05;
+      hipRX = -0.38;
+      kneeRX = 1.28;
+      headZ = 0.08;
+    } else if (activePose === 'flamingo') {
+      shLZ = -1.15;
+      shRZ = 1.15;
+      elLX = -0.35;
+      elRX = -0.35;
+      hipRX = -0.92;
+      hipRZ = 0.18;
+      kneeRX = 1.42;
+      headZ = -0.08;
+    } else if (activePose === 'sit') {
+      pelvisOffsetY = -0.26;
+      torsoZ = 0.03;
+      shLZ = -0.48;
+      elLX = -0.78;
+      shRZ = 0.48;
+      elRX = -0.78;
+      hipLX = -1.15;
+      kneeLX = 1.25;
+      hipRX = -1.05;
+      hipRZ = 0.08;
+      kneeRX = 1.15;
+    } else if (activePose === 'kick') {
+      torsoY = -0.18;
+      shLZ = -1.25;
+      shRZ = 1.45;
+      hipLX = 0.08;
+      kneeLX = 0.16;
+      hipRX = -1.18;
+      hipRZ = 0.10;
+      kneeRX = 0.16;
     }
 
     const k = Math.min(1, dt * 8);
-    pelvis.position.y = THREE.MathUtils.lerp(pelvis.position.y, 0.95 + breath, k);
+    pelvis.position.y = THREE.MathUtils.lerp(pelvis.position.y, 0.95 + pelvisOffsetY + breath, k);
     torso.rotation.y = THREE.MathUtils.lerp(torso.rotation.y, torsoY, k);
     torso.rotation.z = THREE.MathUtils.lerp(torso.rotation.z, torsoZ, k);
     head.rotation.z = THREE.MathUtils.lerp(head.rotation.z, headZ, k);
@@ -1345,8 +1408,10 @@ export function createFashionDoll() {
     armR.elbow.rotation.x = THREE.MathUtils.lerp(armR.elbow.rotation.x, elRX, k);
 
     legL.hip.rotation.x = THREE.MathUtils.lerp(legL.hip.rotation.x, hipLX, k);
+    legL.hip.rotation.z = THREE.MathUtils.lerp(legL.hip.rotation.z, hipLZ, k);
     legL.knee.rotation.x = THREE.MathUtils.lerp(legL.knee.rotation.x, kneeLX, k);
     legR.hip.rotation.x = THREE.MathUtils.lerp(legR.hip.rotation.x, hipRX, k);
+    legR.hip.rotation.z = THREE.MathUtils.lerp(legR.hip.rotation.z, hipRZ, k);
     legR.knee.rotation.x = THREE.MathUtils.lerp(legR.knee.rotation.x, kneeRX, k);
 
     if (activeSkirtMesh) {

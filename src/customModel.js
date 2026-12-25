@@ -41,6 +41,10 @@ function matchBone(rawName) {
     if (isL && !isR) return 'leftLowerLeg';
     if (isR && !isL) return 'rightLowerLeg';
   }
+  if ((n.includes('foot') || n.includes('ankle')) && !n.includes('toe')) {
+    if (isL && !isR) return 'leftFoot';
+    if (isR && !isL) return 'rightFoot';
+  }
   return null;
 }
 
@@ -511,8 +515,22 @@ export function createCustomModelController(gltfScene, sharedMats, opts = {}) {
       targetRotY = Math.sin(elapsed * 1.9) * 0.22;
       targetRotZ = Math.sin(elapsed * 3.8) * 0.04;
     } else if (activePose === 'curtsy') {
-      targetPosY = -0.045;
+      targetPosY = -0.10;
       targetRotX = 0.08;
+    } else if (activePose === 'jump') {
+      targetPosY = 0.14 + Math.abs(Math.sin(elapsed * 3.2)) * 0.05;
+      targetRotZ = Math.sin(elapsed * 3.2) * 0.035;
+    } else if (activePose === 'flamingo') {
+      targetPosY = breath + 0.01;
+      targetRotZ = -0.04;
+      targetRotY = 0.12;
+    } else if (activePose === 'sit') {
+      targetPosY = -0.26;
+      targetRotX = 0.06;
+    } else if (activePose === 'kick') {
+      targetPosY = breath + 0.015;
+      targetRotY = -0.18;
+      targetRotZ = -0.05;
     }
 
     motionGroup.position.y = THREE.MathUtils.lerp(motionGroup.position.y, targetPosY, k);
@@ -531,43 +549,54 @@ export function createCustomModelController(gltfScene, sharedMats, opts = {}) {
     let spineY = 0;
     let lArmZ = baseLArmZ, lArmX = 0, lForeX = 0, lForeY = 0, lForeZ = 0;
     let rArmZ = baseRArmZ, rArmX = 0, rForeX = 0, rForeY = 0, rForeZ = 0;
-    let lLegX = 0, lKneeX = 0, rLegX = 0, rKneeX = 0;
+    let lLegX = 0, lLegZ = 0, lKneeX = 0, lFootX = 0;
+    let rLegX = 0, rLegZ = 0, rKneeX = 0, rFootX = 0;
 
     if (activePose === 'wave') {
       headZ = 0.08;
       rArmZ = (isVrm0 ? 0.35 : 1.65) + Math.sin(elapsed * 5.0) * 0.16;
       rForeZ = isVrm0 ? 1.15 : 0;
       rForeX = isVrm0 ? 0 : -0.45;
+      rLegX = -0.14;
+      rKneeX = 0.32;
+      rFootX = 0.20;
     } else if (activePose === 'model') {
-      spineY = -0.14;
-      headY = 0.14;
+      spineY = -0.16;
+      headY = 0.16;
       lArmZ = isVrm0 ? 0.72 : -0.42;
       lForeZ = isVrm0 ? 1.05 : 0;
       lForeY = isVrm0 ? -0.35 : 0;
-      rLegX = -0.12;
-      rKneeX = 0.18;
+      rLegX = -0.28;
+      rLegZ = -0.10;
+      rKneeX = 0.46;
+      rFootX = 0.25;
     } else if (activePose === 'heart') {
       lArmZ = isVrm0 ? -0.78 : -1.45;
       lForeZ = isVrm0 ? -1.55 : 0;
       rArmZ = isVrm0 ? 0.78 : 1.45;
       rForeZ = isVrm0 ? 1.55 : 0;
       if (!isVrm0) { lForeX = -0.85; rForeX = -0.85; }
+      rLegX = -0.18;
+      rKneeX = 0.45;
+      rFootX = 0.28;
     } else if (activePose === 'ballet') {
       spineY = Math.sin(elapsed * 1.2) * 0.16;
       lArmZ = isVrm0 ? -0.75 : -1.65;
       lForeZ = isVrm0 ? -0.65 : 0;
       rArmZ = isVrm0 ? -0.35 : 0.95;
       rForeZ = isVrm0 ? 0.45 : 0;
-      rLegX = -0.16;
-      rKneeX = 0.28;
+      rLegX = -0.78;
+      rLegZ = 0.26;
+      rKneeX = 1.18;
+      rFootX = 0.48;
     } else if (activePose === 'walk') {
       const w = Math.sin(elapsed * 3.4);
-      lLegX = w * 0.20;
-      lKneeX = Math.max(0, -w * 0.24);
-      rLegX = -w * 0.20;
-      rKneeX = Math.max(0, w * 0.24);
-      lArmX = -w * 0.16;
-      rArmX = w * 0.16;
+      lLegX = w * 0.28;
+      lKneeX = Math.max(0, -w * 0.42);
+      rLegX = -w * 0.28;
+      rKneeX = Math.max(0, w * 0.42);
+      lArmX = -w * 0.18;
+      rArmX = w * 0.18;
     } else if (activePose === 'peace') {
       headZ = -0.11;
       headY = 0.10;
@@ -576,8 +605,10 @@ export function createCustomModelController(gltfScene, sharedMats, opts = {}) {
       rForeY = isVrm0 ? 0.35 : 0;
       lArmZ = isVrm0 ? 0.88 : -0.25;
       lForeZ = isVrm0 ? 0.72 : 0;
-      rLegX = -0.08;
-      rKneeX = 0.14;
+      rLegX = -0.34;
+      rLegZ = 0.10;
+      rKneeX = 0.72;
+      rFootX = 0.35;
     } else if (activePose === 'cheer') {
       const c = Math.sin(elapsed * 4.5) * 0.14;
       lArmZ = (isVrm0 ? -0.95 : -1.95) + c;
@@ -585,6 +616,10 @@ export function createCustomModelController(gltfScene, sharedMats, opts = {}) {
       lForeZ = isVrm0 ? -0.22 : 0;
       rForeZ = isVrm0 ? 0.22 : 0;
       headZ = Math.sin(elapsed * 4.5) * 0.06;
+      lLegZ = 0.08;
+      rLegZ = -0.08;
+      rLegX = -0.20;
+      rKneeX = 0.48;
     } else if (activePose === 'shy') {
       headZ = 0.12;
       headY = -0.10;
@@ -594,8 +629,10 @@ export function createCustomModelController(gltfScene, sharedMats, opts = {}) {
       rArmZ = isVrm0 ? -0.95 : 0.2;
       rArmX = -0.32;
       rForeY = isVrm0 ? 0.85 : 0;
-      lLegX = -0.06;
-      lKneeX = 0.12;
+      lLegX = -0.14;
+      lLegZ = -0.08;
+      lKneeX = 0.32;
+      rLegZ = 0.06;
     } else if (activePose === 'hero') {
       spineY = 0.08;
       headY = -0.08;
@@ -605,6 +642,10 @@ export function createCustomModelController(gltfScene, sharedMats, opts = {}) {
       rArmZ = isVrm0 ? -0.62 : 0.55;
       rForeZ = isVrm0 ? -1.15 : 0;
       rForeY = isVrm0 ? 0.45 : 0;
+      lLegZ = 0.12;
+      rLegZ = -0.12;
+      lLegX = -0.12;
+      lKneeX = 0.18;
     } else if (activePose === 'dance') {
       const d = Math.sin(elapsed * 3.8);
       spineY = d * 0.18;
@@ -613,20 +654,72 @@ export function createCustomModelController(gltfScene, sharedMats, opts = {}) {
       lForeZ = isVrm0 ? -0.55 : 0;
       rArmZ = (isVrm0 ? -0.25 : 0.9) + d * 0.55;
       rForeZ = isVrm0 ? 0.55 : 0;
-      lLegX = d * 0.14;
-      lKneeX = Math.max(0, -d * 0.26);
-      rLegX = -d * 0.14;
-      rKneeX = Math.max(0, d * 0.26);
+      lLegX = d * 0.26;
+      lKneeX = Math.max(0, -d * 0.52);
+      rLegX = -d * 0.26;
+      rKneeX = Math.max(0, d * 0.52);
     } else if (activePose === 'curtsy') {
       headZ = 0.06;
       lArmZ = isVrm0 ? 0.65 : -0.55;
       lArmX = -0.18;
       rArmZ = isVrm0 ? -0.65 : 0.55;
       rArmX = -0.18;
-      lLegX = -0.24;
-      lKneeX = 0.36;
-      rLegX = 0.16;
-      rKneeX = 0.24;
+      lLegX = -0.45;
+      lKneeX = 0.78;
+      rLegX = 0.24;
+      rKneeX = 0.55;
+      rFootX = 0.30;
+    } else if (activePose === 'jump') {
+      headZ = 0.09;
+      lArmZ = isVrm0 ? -0.82 : -1.85;
+      lForeZ = isVrm0 ? -0.35 : 0;
+      rArmZ = isVrm0 ? 0.82 : 1.85;
+      rForeZ = isVrm0 ? 0.35 : 0;
+      lLegX = -0.25;
+      lLegZ = 0.10;
+      lKneeX = 1.05;
+      lFootX = 0.42;
+      rLegX = -0.38;
+      rLegZ = -0.10;
+      rKneeX = 1.28;
+      rFootX = 0.48;
+    } else if (activePose === 'flamingo') {
+      headZ = -0.09;
+      lArmZ = isVrm0 ? 0.42 : -1.05;
+      lForeZ = isVrm0 ? -0.35 : 0;
+      rArmZ = isVrm0 ? -0.42 : 1.05;
+      rForeZ = isVrm0 ? 0.35 : 0;
+      rLegX = -0.92;
+      rLegZ = 0.18;
+      rKneeX = 1.42;
+      rFootX = 0.52;
+    } else if (activePose === 'sit') {
+      headZ = 0.05;
+      lArmZ = isVrm0 ? 0.92 : -0.35;
+      lArmX = -0.35;
+      lForeY = isVrm0 ? -0.55 : 0;
+      rArmZ = isVrm0 ? -0.92 : 0.35;
+      rArmX = -0.35;
+      rForeY = isVrm0 ? 0.55 : 0;
+      lLegX = -1.15;
+      lKneeX = 1.25;
+      rLegX = -1.05;
+      rLegZ = 0.08;
+      rKneeX = 1.15;
+      lFootX = 0.18;
+      rFootX = 0.24;
+    } else if (activePose === 'kick') {
+      spineY = -0.18;
+      headY = 0.14;
+      lArmZ = isVrm0 ? 0.30 : -1.15;
+      rArmZ = isVrm0 ? -0.55 : 1.35;
+      rForeZ = isVrm0 ? 0.55 : 0;
+      lLegX = 0.08;
+      lKneeX = 0.16;
+      rLegX = -1.18;
+      rLegZ = 0.10;
+      rKneeX = 0.18;
+      rFootX = 0.42;
     }
 
     lerpBone('head', 0, headY, headZ, k);
@@ -635,10 +728,12 @@ export function createCustomModelController(gltfScene, sharedMats, opts = {}) {
     lerpBone('leftLowerArm', lForeX, lForeY, lForeZ, k);
     lerpBone('rightUpperArm', rArmX, 0, rArmZ, k);
     lerpBone('rightLowerArm', rForeX, rForeY, rForeZ, k);
-    lerpBone('leftUpperLeg', lLegX, 0, 0, k);
+    lerpBone('leftUpperLeg', lLegX, 0, lLegZ, k);
     lerpBone('leftLowerLeg', lKneeX, 0, 0, k);
-    lerpBone('rightUpperLeg', rLegX, 0, 0, k);
+    lerpBone('leftFoot', lFootX, 0, 0, k);
+    lerpBone('rightUpperLeg', rLegX, 0, rLegZ, k);
     lerpBone('rightLowerLeg', rKneeX, 0, 0, k);
+    lerpBone('rightFoot', rFootX, 0, 0, k);
   }
 
   return {

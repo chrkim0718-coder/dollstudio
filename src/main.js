@@ -217,6 +217,22 @@ SKIN_TONES.forEach((s) => {
   skinList.appendChild(b);
 });
 
+const EXPRESSIONS = [
+  { id: 'smile', label: '미소' },
+  { id: 'wink', label: '윙크' },
+  { id: 'surprise', label: '놀람' },
+  { id: 'chic', label: '도도' },
+];
+
+function selectExpression(expId) {
+  const e = EXPRESSIONS.find((x) => x.id === expId) || EXPRESSIONS[0];
+  state.exp = e.id;
+  doll.setExpression(e.id);
+  if (customModel) customModel.setExpression(e.id);
+  document.querySelectorAll('#expList button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.exp === e.id)));
+  return e;
+}
+
 function selectPose(poseId, { silent = false } = {}) {
   const p = POSES.find((x) => x.id === poseId) || POSES[0];
   state.pose = p.id;
@@ -227,10 +243,14 @@ function selectPose(poseId, { silent = false } = {}) {
   if (!silent) showToast(`포즈 변경: ${p.name}`);
 }
 
-function pickRandomPose() {
-  const candidates = POSES.filter((p) => p.id !== state.pose);
-  const next = candidates[Math.floor(Math.random() * candidates.length)] || POSES[0];
-  selectPose(next.id);
+function pickRandomPose({ silent = false } = {}) {
+  const poseCandidates = POSES.filter((p) => p.id !== state.pose);
+  const nextPose = poseCandidates[Math.floor(Math.random() * poseCandidates.length)] || POSES[0];
+  const expCandidates = EXPRESSIONS.filter((e) => e.id !== state.exp);
+  const nextExp = expCandidates[Math.floor(Math.random() * expCandidates.length)] || EXPRESSIONS[0];
+  selectPose(nextPose.id, { silent: true });
+  selectExpression(nextExp.id);
+  if (!silent) showToast(`🎲 랜덤 포즈: ${nextPose.name} · ${nextExp.label}`);
 }
 
 let autoPoseTimer = null;
@@ -251,13 +271,15 @@ function setAutoPose(enabled) {
     autoPoseTimer = null;
   }
   if (enabled) {
-    pickRandomPose();
+    pickRandomPose({ silent: true });
     autoPoseTimer = setInterval(() => {
       const idx = POSES.findIndex((p) => p.id === state.pose);
       const next = POSES[(idx + 1) % POSES.length];
+      const nextExp = EXPRESSIONS[Math.floor(Math.random() * EXPRESSIONS.length)];
       selectPose(next.id, { silent: true });
+      selectExpression(nextExp.id);
     }, 3400);
-    showToast('🎬 연속 포즈 쇼케이스 시작! (3.4초마다 자동 전환)');
+    showToast('🎬 연속 포즈 · 표정 쇼케이스 시작! (3.4초마다 자동 전환)');
   } else {
     showToast('연속 포즈를 멈췄습니다.');
   }
@@ -720,6 +742,14 @@ const WEATHER_MODES = [
 ];
 
 const weatherToggleBtn = document.querySelector('#weatherToggleBtn');
+const weatherPopover = document.querySelector('#weatherPopover');
+
+function setWeatherMenuOpen(open) {
+  if (!weatherPopover || !weatherToggleBtn) return;
+  weatherPopover.hidden = !open;
+  weatherToggleBtn.setAttribute('aria-expanded', String(open));
+}
+
 function setWeather(modeId, { silent = false } = {}) {
   const mode = WEATHER_MODES.find((m) => m.id === modeId) || WEATHER_MODES[0];
   state.weather = mode.id;
@@ -732,22 +762,34 @@ function setWeather(modeId, { silent = false } = {}) {
   fillLight.color.setHex(mode.fill);
 
   if (weatherToggleBtn) {
-    weatherToggleBtn.textContent = mode.label;
+    weatherToggleBtn.textContent = `${mode.label} ▴`;
     weatherToggleBtn.setAttribute('aria-pressed', String(mode.id !== 'none'));
   }
-  document.querySelectorAll('#weatherList button').forEach((b) => {
+  document.querySelectorAll('#weatherList button, #weatherPopover button').forEach((b) => {
     b.setAttribute('aria-pressed', String(b.dataset.weather === mode.id));
   });
+  setWeatherMenuOpen(false);
   if (!silent) showToast(`날씨·빛 효과: ${mode.label}`);
 }
 
-weatherToggleBtn?.addEventListener('click', () => {
-  const idx = WEATHER_MODES.findIndex((m) => m.id === state.weather);
-  const next = WEATHER_MODES[(idx + 1) % WEATHER_MODES.length];
-  setWeather(next.id);
+weatherToggleBtn?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (weatherPopover) {
+    setWeatherMenuOpen(weatherPopover.hidden);
+  }
 });
-document.querySelectorAll('#weatherList button').forEach((b) => {
+document.querySelectorAll('#weatherList button, #weatherPopover button').forEach((b) => {
   b.addEventListener('click', () => setWeather(b.dataset.weather));
+});
+document.addEventListener('click', (e) => {
+  if (weatherPopover && !weatherPopover.hidden && !e.target.closest('.weather-menu-wrap')) {
+    setWeatherMenuOpen(false);
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && weatherPopover && !weatherPopover.hidden) {
+    setWeatherMenuOpen(false);
+  }
 });
 document.querySelector('#spinToggleBtn').addEventListener('click', (e) => {
   state.spin = !state.spin;
